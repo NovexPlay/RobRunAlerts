@@ -1,3 +1,4 @@
+using System.IO;
 using Tesseract;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
@@ -14,7 +15,7 @@ public sealed class TesseractOcrEngine : IOcrEngine, IDisposable
         var tessDataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
         try
         {
-            _engine = new TesseractEngine(tessDataPath, "eng", EngineMode.LstmOnly);
+            _engine = new TesseractEngine(tessDataPath, "eng");
         }
         catch (Exception ex)
         {
