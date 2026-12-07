@@ -28,8 +28,8 @@ public sealed partial class WindowsOcrEngine : IOcrEngine
         // Windows OCR splits each chat line into two OcrLine objects: the timestamp
         // (left column) and the message text (right column). Re-join them by grouping
         // lines with similar Y positions, then sorting each group left→right by X.
-        // Bucket size ≈ line height at 3× scale (~54px); 50px gives margin for short names.
-        const int bucketPx = 50;
+        // Bucket size ≈ line height at 4× scale (~72px); 65px gives margin for short names.
+        const int bucketPx = 65;
         var text = string.Join("\n",
             result.Lines
                 .Where(l => l.Words.Count > 0)
@@ -67,11 +67,11 @@ public sealed partial class WindowsOcrEngine : IOcrEngine
         var decoder = await BitmapDecoder.CreateAsync(stream);
 
         // Scale up before OCR — Windows OCR needs ~40px font height for reliable reads.
-        // Game chat text is ~15-18px; 3× brings it to ~45-54px.
+        // Game chat text is ~15-18px; 4× brings it to ~60-72px for better character separation.
         var transform = new BitmapTransform
         {
-            ScaledWidth       = (uint)(frame.Width  * 3),
-            ScaledHeight      = (uint)(frame.Height * 3),
+            ScaledWidth       = (uint)(frame.Width  * 4),
+            ScaledHeight      = (uint)(frame.Height * 4),
             InterpolationMode = BitmapInterpolationMode.Fant
         };
         return await decoder.GetSoftwareBitmapAsync(
