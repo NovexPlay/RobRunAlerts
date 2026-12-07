@@ -850,14 +850,14 @@
                                         Background="#20FF5555" BorderBrush="#35FF5555" Margin="0,0,10,0">
                                     <TextBlock Text="Alert" FontSize="10.5" FontWeight="SemiBold" Foreground="#FF7070"/>
                                 </Border>
-                                <TextBlock Foreground="#8B949E" FontSize="12" VerticalAlignment="Center">Red text in game chat — raid alarm.</TextBlock>
+                                <TextBlock Foreground="#8B949E" FontSize="12" VerticalAlignment="Center">Not sent yet — alert messages still to be defined.</TextBlock>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <Border Padding="6,2" CornerRadius="4" BorderThickness="1"
                                         Background="#18F9C642" BorderBrush="#30F9C642" Margin="0,0,10,0">
                                     <TextBlock Text="Conflict" FontSize="10.5" FontWeight="SemiBold" Foreground="#F9C642"/>
                                 </Border>
-                                <TextBlock Foreground="#8B949E" FontSize="12" VerticalAlignment="Center">Yellow text — Conflict Start for districts.</TextBlock>
+                                <TextBlock Foreground="#8B949E" FontSize="12" VerticalAlignment="Center">Not sent yet — conflict messages still to be defined.</TextBlock>
                             </StackPanel>
                         </StackPanel>
                     </Border>

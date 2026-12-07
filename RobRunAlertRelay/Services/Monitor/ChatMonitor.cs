@@ -2,9 +2,9 @@ using System.Text.RegularExpressions;
 using RobRunAlertRelay.Models;
 using RobRunAlertRelay.Services.Capture;
 using RobRunAlertRelay.Services.Dedup;
-using RobRunAlertRelay.Services.Detection;
 using RobRunAlertRelay.Services.Discord;
 using RobRunAlertRelay.Services.Ocr;
+using RobRunAlertRelay.Services.Parser;
 
 namespace RobRunAlertRelay.Services.Monitor;
 
@@ -12,9 +12,8 @@ public sealed class ChatMonitor : IDisposable
 {
     private readonly ICaptureService _capture;
     private readonly IOcrEngine      _ocr;
-    // One per colour: reads of the same line are compared across captures.
-    private readonly LineConsensus   _redLines    = new();
-    private readonly LineConsensus   _yellowLines = new();
+    // Reads of the same chat line are compared across captures.
+    private readonly LineConsensus   _lines = new();
     private readonly DiscordClient   _discord;
     private readonly AppSettings     _settings;
 
@@ -71,22 +70,12 @@ public sealed class ChatMonitor : IDisposable
                 }
                 GameWindowFound?.Invoke(true);
 
-                // Fast colour scan — also records which rows contain each colour
-                var colours = ColorDetector.Scan(frame);
-
-                // Every capture is fed to both trackers, even with no text, so lines
+                // One OCR pass reads every system-message line, whatever its colour.
+                // Every capture is fed to the tracker, even with no lines, so lines
                 // that left the screen are settled.
-                var redReads = colours.HasRed
-                    ? (await _ocr.RecogniseAsync(frame.CropRows(colours.RedMinY, colours.RedMaxY), TextColour.Red, ct)).Lines
-                    : Array.Empty<OcrLine>();
-                var yellowReads = colours.HasYellow
-                    ? (await _ocr.RecogniseAsync(frame.CropRows(colours.YellowMinY, colours.YellowMaxY), TextColour.Yellow, ct)).Lines
-                    : Array.Empty<OcrLine>();
-
-                foreach (var line in _redLines.AddCapture(redReads, frame.CapturedAt))
-                    await HandleConfirmedAsync(line, isYellow: false, ct);
-                foreach (var line in _yellowLines.AddCapture(yellowReads, frame.CapturedAt))
-                    await HandleConfirmedAsync(line, isYellow: true, ct);
+                var ocr = await _ocr.RecogniseAsync(frame, ct);
+                foreach (var line in _lines.AddCapture(ocr.Lines, frame.CapturedAt))
+                    await HandleConfirmedAsync(line, ct);
             }
             catch (OperationCanceledException) { break; }
             catch (Exception ex)
@@ -135,7 +124,7 @@ public sealed class ChatMonitor : IDisposable
         DetectionRecorded?.Invoke(DetectionRecord.FromEvent(ev, label, success));
     }
 
-    private async Task HandleConfirmedAsync(ConfirmedLine line, bool isYellow, CancellationToken ct)
+    private async Task HandleConfirmedAsync(ConfirmedLine line, CancellationToken ct)
     {
         var text = line.Text;
         var reads = string.Concat(line.Reads.Select(r => $"\n    {r.CapturedAt:HH:mm:ss.fff}  {r.Text}"));
@@ -149,11 +138,13 @@ public sealed class ChatMonitor : IDisposable
             return;
         }
 
-        EventType? eventType = isYellow ? ClassifyYellow(text) : ClassifyRed(text);
+        // Message type comes from the text only. No rules are defined yet, so this is
+        // always null and nothing is sent to Discord (see MessageClassifier).
+        EventType? eventType = MessageClassifier.Classify(text);
 
         // Agreed text first, then each capture's raw read on its own line for comparison,
         // tagged with its capture time (matches the file name when Save captures is on).
-        OcrTextSampled?.Invoke((eventType is null && !isYellow ? "filtered: " : "") + text + reads);
+        OcrTextSampled?.Invoke((eventType is null ? "" : $"[{eventType}] ") + text + reads);
 
         if (eventType is null)
             return;
@@ -169,25 +160,9 @@ public sealed class ChatMonitor : IDisposable
         await SendToDiscordAsync(ev, ct);
     }
 
-    // Red alert classifier — text must look like a game chat message.
-    // Environmental red text (signs, HUD elements, OCR noise) has no timestamp.
-    // Add specific raid/alert patterns here as exact message text is confirmed in OCR Debug.
-    private static readonly Regex GameTimePattern = new(@"\b\d{1,2}:\d{2}\b", RegexOptions.Compiled);
-
     // "22:15 WEEDZ was arrested!" or "Looty Bay Chat".
     private static readonly Regex ChatLineFormat = new(
         @"^(\d{1,2}:\d{2}\s+\S.*|\S.*Chat)$", RegexOptions.Compiled);
-
-    private static EventType? ClassifyRed(string text)
-    {
-        // OCR calibration phase — no Discord relay yet.
-        // Patterns will be added once exact message text is confirmed in OCR Debug.
-        return null;
-    }
-
-    // Yellow system message classifier — no Discord relay yet.
-    // Patterns will be added once exact message text is confirmed in OCR Debug.
-    private static EventType? ClassifyYellow(string text) => null;
 
     private static string ChannelLabel(string name, string fallback)
         => string.IsNullOrWhiteSpace(name) ? fallback : $"#{name}";

@@ -26,8 +26,8 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
 
     private readonly TesseractEngine _engine;
     private readonly AppSettings     _settings;
-    // Last saved text per colour: a capture is saved only when what was read changes.
-    private readonly Dictionary<TextColour, string> _lastSavedText = new();
+    // Last saved text: a capture is saved only when what was read changes.
+    private string? _lastSavedText;
 
     public TesseractOcrEngine(AppSettings settings)
     {
@@ -46,11 +46,11 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         _engine.SetVariable("user_defined_dpi", "300");
     }
 
-    public Task<OcrResult> RecogniseAsync(CapturedFrame frame, TextColour colour, CancellationToken ct = default)
+    public Task<OcrResult> RecogniseAsync(CapturedFrame frame, CancellationToken ct = default)
     {
         return Task.Run(() =>
         {
-            var (ink, textLines) = BuildInk(frame, colour);
+            var (ink, textLines) = BuildInk(frame);
 
             // Each detected chat line is OCR'd on its own (SingleLine). Whole-block
             // recognition relies on Tesseract's layout analysis, which can drop lines.
@@ -69,7 +69,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
 
             var result = new OcrResult(lines);
             if (_settings.SaveOcrCaptures)
-                SaveCapture(frame, ink, colour, result.Text);
+                SaveCapture(frame, ink, result.Text);
             return result;
         }, ct);
     }
@@ -77,13 +77,14 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     // ── Preprocessing ────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Builds a black-on-white image containing only the chat lines of the requested
-    /// colour, plus the grey timestamp just left of each line. Chat text is drawn
+    /// Builds an ink map containing only system-message lines (red or yellow text), plus
+    /// the grey timestamp just left of each line. Colour is used here only to separate
+    /// letters from the scenery — what a message means is decided from its text. Chat text is drawn
     /// straight over the game world (no backing box), so a brightness threshold picks up
     /// scenery. Timestamps (~RGB 200,193,188) are the same colour as bright scenery, so
     /// grey ink is accepted only in the timestamp column of a detected coloured line.
     /// </summary>
-    private static (byte[] Ink, List<TextLine> Lines) BuildInk(CapturedFrame frame, TextColour colour)
+    private static (byte[] Ink, List<TextLine> Lines) BuildInk(CapturedFrame frame)
     {
         int w = frame.Width, h = frame.Height;
         var src = frame.Data; // BGRA
@@ -92,7 +93,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         var white = new byte[w * h];
         for (int p = 0, i = 0; p < key.Length; p++, i += 4)
         {
-            key[p]   = KeyInk(src[i + 2], src[i + 1], src[i], colour);
+            key[p]   = KeyInk(src[i + 2], src[i + 1], src[i]);
             white[p] = WhiteInk(src[i + 2], src[i + 1], src[i]);
         }
 
@@ -231,11 +232,12 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         return lines;
     }
 
-    /// <summary>How strongly the pixel is the target hue rather than grey/brown (0–255).</summary>
-    private static byte KeyInk(int r, int g, int b, TextColour colour)
+    /// <summary>How strongly the pixel is system-message red or yellow rather than grey/brown (0–255).</summary>
+    private static byte KeyInk(int r, int g, int b)
     {
-        // Red text (R>160, G,B<90) scores ≥70; game yellow (~235,185,50) scores ~85–130.
-        int key = colour == TextColour.Red ? r - Math.Max(g, b) : Math.Min(r, g) - b;
+        // Red text (R>160, G,B<90) scores ≥70 on the red term; game yellow (~235,185,50)
+        // scores ~85–130 on the yellow term. Grey/white/brown scenery scores low on both.
+        int key = Math.Max(r - Math.Max(g, b), Math.Min(r, g) - b);
         return (byte)Math.Clamp((key - 30) * 255 / 70, 0, 255);
     }
 
@@ -279,22 +281,21 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     // ── Saved captures ───────────────────────────────────────────────────────
 
     /// <summary>
-    /// Writes <c>{time}-{colour}.png</c> (what was captured), <c>.ocr.png</c> (what
-    /// Tesseract was given) and <c>.txt</c> (what it read). The time matches the read
-    /// timestamps shown in OCR Debug. Skipped when the text equals the last saved
-    /// capture of this colour, so a line sitting on screen isn't saved every poll.
+    /// Writes <c>{time}.png</c> (what was captured), <c>.ocr.png</c> (what Tesseract
+    /// was given) and <c>.txt</c> (what it read). The time matches the read timestamps
+    /// shown in OCR Debug. Skipped when the text equals the last saved capture, so a
+    /// line sitting on screen isn't saved every poll.
     /// </summary>
-    private void SaveCapture(CapturedFrame frame, byte[] ink, TextColour colour, string text)
+    private void SaveCapture(CapturedFrame frame, byte[] ink, string text)
     {
-        if (_lastSavedText.TryGetValue(colour, out var last) && last == text)
+        if (_lastSavedText == text)
             return;
-        _lastSavedText[colour] = text;
+        _lastSavedText = text;
 
         try
         {
             Directory.CreateDirectory(CapturesDir);
-            var stem = Path.Combine(CapturesDir,
-                $"{frame.CapturedAt:yyyyMMdd-HHmmss-fff}-{colour.ToString().ToLowerInvariant()}");
+            var stem = Path.Combine(CapturesDir, $"{frame.CapturedAt:yyyyMMdd-HHmmss-fff}");
 
             // GDI leaves alpha undefined — Bgr32 ignores it.
             WritePng(stem + ".png", BitmapSource.Create(frame.Width, frame.Height, 96, 96,

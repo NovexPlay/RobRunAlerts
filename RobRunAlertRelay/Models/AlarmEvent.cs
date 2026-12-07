@@ -2,8 +2,8 @@ namespace RobRunAlertRelay.Models;
 
 public enum EventType
 {
-    Alert,      // red text — generic alarm until message format is known
-    Conflict,   // yellow text — "Conflict Start for districts"
+    Alert,      // alert messages — text not yet defined
+    Conflict,   // conflict messages — text not yet defined
     Personal,   // future: specific raid on own structure
     Clan,       // future: clan member raid
     Location,   // future: raid at current location

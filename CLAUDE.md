@@ -101,7 +101,11 @@ all instructional text in the Setup panel and elsewhere for stale references.
 
 ---
 
-## Colour detection — rules and calibration
+## Capture and line detection — rules and calibration
+
+**Text colour never decides what a message is.** The user's rule: message type comes
+from the text only. Colour is used only inside `TesseractOcrEngine` to separate
+system-message letters (red OR yellow, one combined pass) from the scenery behind them.
 
 ### Capture region
 Chat box is in the **bottom-left** of the game window.
@@ -120,21 +124,15 @@ Thin diagonal scenery edges (e.g. floor tiles, with chromatic aberration) pass t
 yellow key. `FindLines` only counts "stroke" pixels (horizontal run ≥ 3 px, ≥ 6 per
 row) — otherwise one edge crossing the gap between lines merges two lines into one
 band. Coloured ink is clipped to the text's own extent. Regression captures live in
-`screenshots/*-yellow.png` (exact engine input); all 18 lines must read exactly.
+`screenshots/*-yellow.png` (exact engine input; captured at the old 960-wide region,
+so crop x 60..960, y 0..328 to match the current region); all 18 lines must read exactly.
 
-### MinPixels threshold
-`ColorDetector.MinPixels` is currently **50**.
-With the capture region correctly pointing at the chat box (top=0.69), the minimap
-is excluded and 50 is sufficient. Short arrest/system messages (~20 chars) produce
-roughly 100–150 yellow pixels at game font size. 8 was too low (triggered on icons);
-200 was too high (missed real messages after the capture region was corrected).
-
-### Both colours need classifiers
-`ClassifyRed()` and `ClassifyYellow()` both exist and both return `null` for
-unrecognised patterns. `null` means: log to OCR Debug, do not send to Discord.
-**Never assign an `EventType` unconditionally from raw pixel detection.**
-Before this was fixed, every red-pixel OCR result was sent to Discord as an Alert,
-including game environment signs, garbled noise, and the user's own chat messages.
+### Nothing is sent to Discord until the user defines the messages
+`MessageClassifier` (text-only rules) is the **only** path to Discord, and its rule
+list is **deliberately empty**. The user will define the alert, conflict and raid
+messages; add a rule only for exact text the user has confirmed. Never infer rules
+from colour or from messages seen in OCR Debug. Before this was enforced, every
+red-pixel OCR result was sent to Discord, including signs, noise and player chat.
 
 ---
 
@@ -143,7 +141,7 @@ including game environment signs, garbled noise, and the user's own chat message
 OCR Debug is a user-facing diagnostic tool, not a developer log.
 - Show: actual text the OCR engine returned (≥10 chars)
 - Each chat line is OCR'd separately (PSM SingleLine) and confirmed across captures by
-  `LineConsensus` (one per colour): 2 identical reads → confirmed; 3 differing reads →
+  `LineConsensus` (reads paired with tracked lines closest-first): 2 identical reads → confirmed; 3 differing reads →
   per-character majority vote; line leaves screen after 2 reads → best-confidence read.
   Reads match a tracked line at ≥80% similarity (letters/digits); same text at a
   different HH:MM minute is a new event. Confirmed lines are remembered 10 min.
@@ -151,7 +149,8 @@ OCR Debug is a user-facing diagnostic tool, not a developer log.
   line prefixed with its capture time (the user wants these for comparison). No
   `duplicate:` entries.
 - Latency = 2–3 × `PollIntervalMs` (user setting, default 5 s).
-- Show: `filtered: <text>` when ClassifyRed returned null (timestamp missing)
+- Show: `unreadable: <text>` when a confirmed line is neither `HH:MM <message>` nor
+  `<Name> Chat` (never classified). `[Type] ` prefix only when a rule matched.
 - Do not show: empty results, pixel counts, colour labels, internal state
 - Logging diagnostic noise (e.g. `(no text)`, `(Y 14876px)`) requires user to ask
   for cleanup. Think before adding debug entries that will appear in production.

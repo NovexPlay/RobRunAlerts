@@ -31,7 +31,6 @@ public sealed class AppSettings
 
     // ── Capture ──────────────────────────────────────────────────────────────
     public int   PollIntervalMs       { get; set; } = 5000;
-    public float OcrMinConfidence     { get; set; } = 0f;
     // OCR Debug toggle: save each capture the OCR analyses (when its text changes).
     public bool  SaveOcrCaptures      { get; set; } = false;
 
@@ -79,7 +78,13 @@ public sealed class AppSettings
             }
             return s;
         }
-        catch { return new AppSettings(); }
+        catch
+        {
+            // Unreadable file: keep a copy before defaults are used, otherwise the next
+            // auto-save would overwrite the user's bot token and channels.
+            try { File.Copy(FilePath, FilePath + ".bad", overwrite: true); } catch { }
+            return new AppSettings();
+        }
     }
 
     public void Save()

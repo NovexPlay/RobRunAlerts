@@ -53,30 +53,41 @@ public sealed class LineConsensus
         var matched   = new HashSet<Track>();
         var confirmed = new List<ConfirmedLine>();
 
-        foreach (var read in reads)
-        {
-            var key = LineKey.From(read.Text);
-            if (key.Full.Length < MinKeyLength)
-                continue;
+        var items = reads
+            .Select(r => (Read: r, Key: LineKey.From(r.Text)))
+            .Where(x => x.Key.Full.Length >= MinKeyLength)
+            .ToList();
 
-            // Best match among tracks not already claimed by another line in this
-            // capture — two identical lines on screen at once are two tracks.
-            Track? best = null;
-            double bestScore = MinSimilarity;
+        // Pair reads with tracks closest-first across the whole capture, so a read can't
+        // steal a similar line's track ("22:15 Bob was arrested!" vs "22:15 Rob …") just
+        // because it was processed first. Each track takes at most one read per capture —
+        // two identical lines on screen at once are two tracks.
+        var assigned = new Track?[items.Count];
+        var pairs = new List<(double Score, int Item, Track Track)>();
+        for (int i = 0; i < items.Count; i++)
             foreach (var t in _tracks)
             {
-                if (matched.Contains(t)) continue;
-                double score = LineKey.Similarity(key, t.Key);
-                if (score >= bestScore) { best = t; bestScore = score; }
+                double score = LineKey.Similarity(items[i].Key, t.Key);
+                if (score >= MinSimilarity) pairs.Add((score, i, t));
             }
+        foreach (var (_, i, t) in pairs.OrderByDescending(p => p.Score))
+        {
+            if (assigned[i] is not null || matched.Contains(t)) continue;
+            assigned[i] = t;
+            matched.Add(t);
+        }
 
+        for (int i = 0; i < items.Count; i++)
+        {
+            var (read, key) = items[i];
+            var best = assigned[i];
             if (best is null)
             {
                 best = new Track { Key = key };
                 _tracks.Add(best);
+                matched.Add(best);
             }
 
-            matched.Add(best);
             best.Missed      = 0;
             best.LastSeenUtc = now;
 
