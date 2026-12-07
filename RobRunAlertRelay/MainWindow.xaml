@@ -34,10 +34,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="#FFFFFF08"/>
+                                <Setter TargetName="Root" Property="Background" Value="#08FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Root" Property="Background"   Value="#00E58412"/>
+                                <Setter TargetName="Root" Property="Background"   Value="#1200E584"/>
                                 <Setter TargetName="Root" Property="BorderBrush"  Value="#00E584"/>
                                 <Setter Property="Foreground"  Value="#E6EDF3"/>
                                 <Setter Property="FontWeight"  Value="SemiBold"/>
@@ -129,7 +129,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background"  Value="#FFFFFF0A"/>
+                                <Setter TargetName="Root" Property="Background"  Value="#0AFFFFFF"/>
                                 <Setter TargetName="Root" Property="BorderBrush" Value="#484F58"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -143,13 +143,13 @@
 
         <!-- ── Accent ghost button (green outline — Load Servers) ── -->
         <Style x:Key="AccentBtn" TargetType="Button">
-            <Setter Property="Background"       Value="#00E58415"/>
+            <Setter Property="Background"       Value="#1500E584"/>
             <Setter Property="Foreground"       Value="#00E584"/>
             <Setter Property="FontSize"         Value="12"/>
             <Setter Property="Padding"          Value="14,7"/>
             <Setter Property="Cursor"           Value="Hand"/>
             <Setter Property="BorderThickness"  Value="1"/>
-            <Setter Property="BorderBrush"      Value="#00E58440"/>
+            <Setter Property="BorderBrush"      Value="#4000E584"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -162,7 +162,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="#00E58425"/>
+                                <Setter TargetName="Root" Property="Background" Value="#2500E584"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Root" Property="Opacity" Value="0.4"/>
@@ -182,7 +182,7 @@
             <Setter Property="Padding"          Value="8,7"/>
             <Setter Property="FontSize"         Value="12"/>
             <Setter Property="CaretBrush"       Value="#E6EDF3"/>
-            <Setter Property="SelectionBrush"   Value="#00E58450"/>
+            <Setter Property="SelectionBrush"   Value="#5000E584"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -199,7 +199,7 @@
                                 <Setter TargetName="Root" Property="BorderBrush" Value="#484F58"/>
                             </Trigger>
                             <Trigger Property="IsFocused" Value="True">
-                                <Setter TargetName="Root" Property="BorderBrush" Value="#00E58470"/>
+                                <Setter TargetName="Root" Property="BorderBrush" Value="#7000E584"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -216,7 +216,7 @@
             <Setter Property="Padding"          Value="8,7"/>
             <Setter Property="FontSize"         Value="12"/>
             <Setter Property="CaretBrush"       Value="#E6EDF3"/>
-            <Setter Property="SelectionBrush"   Value="#00E58450"/>
+            <Setter Property="SelectionBrush"   Value="#5000E584"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -233,7 +233,7 @@
                                 <Setter TargetName="Root" Property="BorderBrush" Value="#484F58"/>
                             </Trigger>
                             <Trigger Property="IsFocused" Value="True">
-                                <Setter TargetName="Root" Property="BorderBrush" Value="#00E58470"/>
+                                <Setter TargetName="Root" Property="BorderBrush" Value="#7000E584"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -309,7 +309,7 @@
                                 <Setter TargetName="border" Property="BorderBrush" Value="#484F58"/>
                             </Trigger>
                             <Trigger Property="IsDropDownOpen" Value="True">
-                                <Setter TargetName="border" Property="BorderBrush" Value="#00E58470"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#7000E584"/>
                                 <Setter TargetName="arrow"  Property="Stroke"      Value="#00E584"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -335,10 +335,10 @@
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bg" Property="Background" Value="#00E58415"/>
+                                        <Setter TargetName="Bg" Property="Background" Value="#1500E584"/>
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="Bg" Property="Background" Value="#00E58425"/>
+                                        <Setter TargetName="Bg" Property="Background" Value="#2500E584"/>
                                         <Setter Property="Foreground" Value="#00E584"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
@@ -521,15 +521,15 @@
                                             <DataTemplate>
                                                 <Border x:Name="Badge" Padding="7,2" CornerRadius="4"
                                                         BorderThickness="1"
-                                                        Background="#FF555520" BorderBrush="#FF555535">
+                                                        Background="#20FF5555" BorderBrush="#35FF5555">
                                                     <TextBlock x:Name="BadgeText" Text="{Binding EventType}"
                                                                FontSize="10.5" FontWeight="SemiBold"
                                                                Foreground="#FF7070"/>
                                                 </Border>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding EventType}" Value="Conflict">
-                                                        <Setter TargetName="Badge"     Property="Background"  Value="#F9C64218"/>
-                                                        <Setter TargetName="Badge"     Property="BorderBrush" Value="#F9C64230"/>
+                                                        <Setter TargetName="Badge"     Property="Background"  Value="#18F9C642"/>
+                                                        <Setter TargetName="Badge"     Property="BorderBrush" Value="#30F9C642"/>
                                                         <Setter TargetName="BadgeText" Property="Foreground"  Value="#F9C642"/>
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
@@ -751,14 +751,14 @@
                                        Foreground="#E6EDF3" Margin="0,0,0,10"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <Border Padding="6,2" CornerRadius="4" BorderThickness="1"
-                                        Background="#FF555520" BorderBrush="#FF555535" Margin="0,0,10,0">
+                                        Background="#20FF5555" BorderBrush="#35FF5555" Margin="0,0,10,0">
                                     <TextBlock Text="Alert" FontSize="10.5" FontWeight="SemiBold" Foreground="#FF7070"/>
                                 </Border>
                                 <TextBlock Foreground="#8B949E" FontSize="12" VerticalAlignment="Center">Red text in game chat — raid alarm.</TextBlock>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <Border Padding="6,2" CornerRadius="4" BorderThickness="1"
-                                        Background="#F9C64218" BorderBrush="#F9C64230" Margin="0,0,10,0">
+                                        Background="#18F9C642" BorderBrush="#30F9C642" Margin="0,0,10,0">
                                     <TextBlock Text="Conflict" FontSize="10.5" FontWeight="SemiBold" Foreground="#F9C642"/>
                                 </Border>
                                 <TextBlock Foreground="#8B949E" FontSize="12" VerticalAlignment="Center">Yellow text — Conflict Start for districts.</TextBlock>
