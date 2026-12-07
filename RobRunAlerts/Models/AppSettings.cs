@@ -69,10 +69,6 @@ public sealed class AppSettings
     public float ChatWidth            { get; set; } = 0.2308f;
     public float ChatHeight           { get; set; } = 0.1274f;
 
-    // ── App behaviour ────────────────────────────────────────────────────────
-    public bool MinimizeToTray        { get; set; } = true;
-    public bool StartWithWindows      { get; set; } = false;
-
     // ── Derived ──────────────────────────────────────────────────────────────
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(BotToken) &&

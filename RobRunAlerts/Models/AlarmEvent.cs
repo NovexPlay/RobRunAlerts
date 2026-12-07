@@ -10,8 +10,6 @@ public enum EventType
     Unclassified
 }
 
-public enum EventState { Queued, Sending, Sent, Failed }
-
 public sealed record AlarmEvent
 {
     public string    EventId         { get; init; } = Guid.NewGuid().ToString();

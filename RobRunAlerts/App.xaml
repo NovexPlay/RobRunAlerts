@@ -7,7 +7,6 @@
     <Application.Resources>
         <tb:TaskbarIcon x:Key="TrayIcon" ToolTipText="Rob Run Alerts"/>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
-        <local:InverseBoolToVisibilityConverter x:Key="InverseBoolVis"/>
         <local:BoolToGreenGreyConverter x:Key="BoolToGreenGrey"/>
     </Application.Resources>
 </Application>

@@ -31,7 +31,7 @@ Invoke-WebRequest `
   -OutFile "RobRunAlerts\tessdata\eng.traineddata"
 ```
 
-The file (~94 MB) is gitignored. Source: `tessdata_best` for maximum accuracy.
+The file is gitignored. Source: `tessdata_best` for maximum accuracy.
 
 ### OCR preprocessing / debugging
 Chat text is drawn straight over the game world (no backing box) with a drop shadow.
@@ -69,7 +69,7 @@ effect for users who already have a settings file. Use a migration block in
 
 ---
 
-## WPF — rules that caused bugs this session
+## WPF pitfalls (each one caused a bug here)
 
 ### ARGB colour format
 WPF uses `#AARRGGBB` (alpha first). CSS uses `#RRGGBBAA` (alpha last).
@@ -182,31 +182,16 @@ OCR Debug is a user-facing diagnostic tool, not a developer log.
 
 ---
 
-## Lessons from this session
+## Working rules
 
-1. **Verify push, not just commit.** Two separate occasions where code was committed
-   but not pushed, causing the user to rebuild against old code.
-
-2. **Ask for a screenshot before guessing capture coordinates.** The capture region
-   was wrong for the entire session. One screenshot at the start would have shown
-   the chat is at bottom=70%, not top=38%.
-
-3. **Don't add diagnostic noise to production output without a plan to remove it.**
-   Adding `(no text)` and pixel-count entries to OCR Debug solved a diagnosis
-   question but created a new problem the user had to report.
-
-4. **When an existing classifier pattern exists, apply it consistently.**
-   `ClassifyYellow()` already existed and returned `null` for unknowns.
-   `ClassifyRed()` should have been written at the same time — instead everything
-   red was relayed unconditionally, causing false Discord alerts.
-
-5. **WPF colour format is #AARRGGBB.** This tripped up 12 colour values in a single
-   session. Check every semi-transparent colour before committing XAML.
-
-6. **ScrollBar must be styled explicitly.** It is easy to miss because you never
-   write a `<ScrollBar>` in layout — it appears as a child inside ScrollViewer.
-   After any dark-theme XAML rewrite, grep for `ScrollViewer` and confirm a
-   matching `ScrollBar` style exists in resources.
-
-7. **Settings are persistent.** Code-default changes are invisible to users with an
-   existing settings file. Always pair a default change with a migration check.
+1. **Verify the push, not just the commit.** Committed-but-unpushed code once had the
+   user rebuild against old code.
+2. **Ask for a screenshot before guessing capture coordinates.** A guessed region once
+   captured the minimap instead of the chat.
+3. **No diagnostic noise in user-facing output** (OCR Debug, status bar) without a plan
+   to remove it.
+4. **After any dark-theme XAML change,** check every semi-transparent colour is
+   `#AARRGGBB` and that a `ScrollBar` style exists (see WPF pitfalls).
+5. **Pair every settings default change with a migration** in `AppSettings.Load()`.
+6. **Never commit in-game captures** (they show other players' names) or anything from
+   `%LOCALAPPDATA%\RobRunAlerts` (bot token).

@@ -16,7 +16,5 @@ tests/fixtures/real/
 # Settings (contains bot token)
 **/settings.json
 
-node_modules/
-
 # Tesseract language data — large binary, download separately (see CLAUDE.md)
 **/tessdata/*.traineddata
