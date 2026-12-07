@@ -111,13 +111,15 @@ majority of its stroke pixels; `ConfirmedLine.IsRed` = majority of reads).
 Chat box is in the **bottom-left** of the game window.
 Calibrated values (4K, ROB RUN as of 2026-12):
 ```
-ChatLeft   = 0.0191 ChatTop    = 0.69
-ChatWidth  = 0.2308 ChatHeight = 0.1426
+ChatLeft   = 0.0191 ChatTop    = 0.7051
+ChatWidth  = 0.2308 ChatHeight = 0.1274
 ```
-= 886×308 px at 4K. Measured from saved captures: text never starts left of 8 px
-or ends lower than 9 px above the bottom — that margin is the minimum (drop shadow,
-and a line touching the edge is discarded). Earlier regions (0/0.25/0.20 and
-0.0156/0.2344/0.152) are migrated in `AppSettings.Load()`.
+= 886×275 px at 4K (x 73–959, y 1523–1798). Chat shows at most 6 lines; the region
+fits them with ~8–9 px margins on left/top/bottom — that is the minimum (drop shadow,
+and a line touching the edge is discarded). With a party member bar showing, the chat
+sits ~113 px higher and its top lines fall outside; acceptable because new messages
+always appear on the bottom line. Earlier default regions are migrated in
+`AppSettings.Load()`.
 If the region needs recalibrating: **ask for a screenshot first**. Do not guess.
 The old value `top=0.38` was capturing the minimap, not the chat.
 
