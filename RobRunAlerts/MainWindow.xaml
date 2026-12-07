@@ -920,6 +920,15 @@
                                    NavigateUri="https://novexplay.com"
                                    ToolTip="Open novexplay.com in your browser">novexplay.com</Hyperlink>
                     </TextBlock>
+                    <!-- Donation link (MainViewModel.DonateUrl); hidden until a URL is set -->
+                    <TextBlock DockPanel.Dock="Right" FontSize="10.5" Margin="16,0,0,0"
+                               VerticalAlignment="Center"
+                               Visibility="{Binding HasDonateUrl, Converter={StaticResource BoolVis}}">
+                        <Hyperlink RequestNavigate="OpenLink" Foreground="#FF7EB6"
+                                   TextDecorations="{x:Null}" Cursor="Hand"
+                                   NavigateUri="{Binding DonateUrl, Mode=OneWay}"
+                                   ToolTip="Like the app? Support its development">♥ Donate</Hyperlink>
+                    </TextBlock>
                     <!-- Shown only when GitHub has a newer release; opens the release page -->
                     <TextBlock DockPanel.Dock="Right" FontSize="10.5" Margin="16,0,0,0"
                                VerticalAlignment="Center"

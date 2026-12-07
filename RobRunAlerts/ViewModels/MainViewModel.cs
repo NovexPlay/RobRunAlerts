@@ -38,6 +38,14 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public string VersionText => $"v{UpdateChecker.Current}";
 
+    /// <summary>
+    /// Donation page shown as "♥ Donate" in the status bar (e.g. "https://ko-fi.com/novexplay").
+    /// Empty = link hidden.
+    /// </summary>
+    public const string DonateUrlValue = "";
+    public string DonateUrl    => DonateUrlValue;
+    public bool   HasDonateUrl => DonateUrlValue.Length > 0;
+
     [ObservableProperty] private bool   _isUpdateAvailable;
     [ObservableProperty] private string _updateText = string.Empty;
     [ObservableProperty] private string _updateUrl  = "https://github.com/NovexPlay/RobRunAlerts/releases";
