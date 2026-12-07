@@ -3,7 +3,6 @@ using System.Windows;
 using Hardcodet.Wpf.TaskbarNotification;
 using RobRunAlertRelay.Models;
 using RobRunAlertRelay.Services.Capture;
-using RobRunAlertRelay.Services.Dedup;
 using RobRunAlertRelay.Services.Discord;
 using RobRunAlertRelay.Services.Monitor;
 using RobRunAlertRelay.Services.Ocr;
@@ -39,7 +38,6 @@ public partial class App : Application
         _monitor = new ChatMonitor(
             new WindowsCaptureService(settings),
             new TesseractOcrEngine(),
-            new DedupCache(),
             _discord,
             settings);
 

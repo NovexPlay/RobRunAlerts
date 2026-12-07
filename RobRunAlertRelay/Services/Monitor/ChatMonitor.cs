@@ -12,7 +12,9 @@ public sealed class ChatMonitor : IDisposable
 {
     private readonly ICaptureService _capture;
     private readonly IOcrEngine      _ocr;
-    private readonly DedupCache      _dedup;
+    // One per colour: reads of the same line are compared across captures.
+    private readonly LineConsensus   _redLines    = new();
+    private readonly LineConsensus   _yellowLines = new();
     private readonly DiscordClient   _discord;
     private readonly AppSettings     _settings;
 
@@ -29,13 +31,11 @@ public sealed class ChatMonitor : IDisposable
     public ChatMonitor(
         ICaptureService capture,
         IOcrEngine ocr,
-        DedupCache dedup,
         DiscordClient discord,
         AppSettings settings)
     {
         _capture  = capture;
         _ocr      = ocr;
-        _dedup    = dedup;
         _discord  = discord;
         _settings = settings;
     }
@@ -73,22 +73,20 @@ public sealed class ChatMonitor : IDisposable
 
                 // Fast colour scan — also records which rows contain each colour
                 var colours = ColorDetector.Scan(frame);
-                if (!colours.HasRed && !colours.HasYellow)
-                {
-                    await Task.Delay(_settings.PollIntervalMs, ct);
-                    continue;
-                }
 
-                // Process each colour type independently so both can fire in one cycle
-                if (colours.HasRed)
-                    await ProcessColourAsync(
-                        frame.CropRows(colours.RedMinY, colours.RedMaxY),
-                        isYellow: false, colours.RedCount, ct);
+                // Every capture is fed to both trackers, even with no text, so lines
+                // that left the screen are settled.
+                var redReads = colours.HasRed
+                    ? (await _ocr.RecogniseAsync(frame.CropRows(colours.RedMinY, colours.RedMaxY), TextColour.Red, ct)).Lines
+                    : Array.Empty<OcrLine>();
+                var yellowReads = colours.HasYellow
+                    ? (await _ocr.RecogniseAsync(frame.CropRows(colours.YellowMinY, colours.YellowMaxY), TextColour.Yellow, ct)).Lines
+                    : Array.Empty<OcrLine>();
 
-                if (colours.HasYellow)
-                    await ProcessColourAsync(
-                        frame.CropRows(colours.YellowMinY, colours.YellowMaxY),
-                        isYellow: true, colours.YellowCount, ct);
+                foreach (var line in _redLines.AddCapture(redReads))
+                    await HandleConfirmedAsync(line, isYellow: false, ct);
+                foreach (var line in _yellowLines.AddCapture(yellowReads))
+                    await HandleConfirmedAsync(line, isYellow: true, ct);
             }
             catch (OperationCanceledException) { break; }
             catch (Exception ex)
@@ -137,45 +135,24 @@ public sealed class ChatMonitor : IDisposable
         DetectionRecorded?.Invoke(DetectionRecord.FromEvent(ev, label, success));
     }
 
-    private async Task ProcessColourAsync(CapturedFrame strip, bool isYellow, int pixelCount, CancellationToken ct)
+    private async Task HandleConfirmedAsync(ConfirmedLine line, bool isYellow, CancellationToken ct)
     {
-        var ocr = await _ocr.RecogniseAsync(strip, isYellow ? TextColour.Yellow : TextColour.Red, ct);
-
-        // Each chat line is handled on its own. Deduping the whole block meant one
-        // misread character in any line made every visible line log again.
-        var lines = (ocr.Text ?? string.Empty)
-            .Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-
-        foreach (var line in lines)
-            await ProcessLineAsync(line, isYellow, ocr.Confidence, ct);
-    }
-
-    private async Task ProcessLineAsync(string text, bool isYellow, float confidence, CancellationToken ct)
-    {
-        // "Looty Bay Chat" is 14 chars; shorter reads are almost always scenery noise.
-        if (text.Length < 8)
-            return;
-
-        // Already-visible lines are re-read every poll. Not logged: with per-line dedup
-        // that would print every on-screen line twice a second.
-        if (!_dedup.TryAdd(text))
-            return;
-
+        var text = line.Text;
         EventType? eventType = isYellow ? ClassifyYellow(text) : ClassifyRed(text);
 
-        if (eventType is null)
-        {
-            OcrTextSampled?.Invoke(isYellow ? text : $"filtered: {text}");
-            return;
-        }
+        // Agreed text first, then each capture's raw read on its own line for comparison.
+        var debug = (eventType is null && !isYellow ? "filtered: " : "") + text
+                  + string.Concat(line.Reads.Select(r => "\n    read: " + r));
+        OcrTextSampled?.Invoke(debug);
 
-        OcrTextSampled?.Invoke(text);
+        if (eventType is null)
+            return;
 
         var ev = new AlarmEvent
         {
             EventType     = eventType.Value,
             RawText       = text,
-            OcrConfidence = confidence,
+            OcrConfidence = line.Confidence,
             ObservedAtUtc = DateTime.UtcNow
         };
 

@@ -43,8 +43,9 @@ public sealed partial class WindowsOcrEngine : IOcrEngine
         // Fix any line that starts with two digits, junk, two digits — e.g. "21.•03" → "21:03".
         text = TimestampSeparator().Replace(text, "$1:$2");
 
-        float confidence = string.IsNullOrWhiteSpace(text) ? 0f : 1f;
-        return new OcrResult(text, confidence);
+        var lines = text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(t => new OcrLine(t, 1f)).ToList();
+        return new OcrResult(lines);
     }
 
     private static async Task<SoftwareBitmap> FrameToSoftwareBitmapAsync(CapturedFrame frame)

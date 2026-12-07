@@ -43,20 +43,27 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     {
         return Task.Run(() =>
         {
-            ct.ThrowIfCancellationRequested();
-            var bmp = Preprocess(frame, colour);
+            var (ink, textLines) = BuildInk(frame, colour);
 
-            using var pix  = Pix.LoadFromMemory(bmp);
-            // SingleBlock keeps chat lines whole and in order. SparseText (previous setting)
-            // hunts for isolated fragments, which split messages into junk pieces.
-            using var page = _engine.Process(pix, PageSegMode.SingleBlock);
-            var text = Clean(page.GetText());
-            float conf = text.Length == 0 ? 0f : page.GetMeanConfidence();
+            // Each detected chat line is OCR'd on its own (SingleLine). Whole-block
+            // recognition relies on Tesseract's layout analysis, which can drop lines.
+            var lines = new List<OcrLine>();
+            foreach (var line in textLines)
+            {
+                ct.ThrowIfCancellationRequested();
+                var bmp = Render(ink, frame.Width, line.Top, line.Bottom - line.Top + 1);
 
+                using var pix  = Pix.LoadFromMemory(bmp);
+                using var page = _engine.Process(pix, PageSegMode.SingleLine);
+                var text = CleanLine(page.GetText());
+                if (text.Length > 0)
+                    lines.Add(new OcrLine(text, page.GetMeanConfidence()));
+            }
+
+            var result = new OcrResult(lines);
             if (Directory.Exists(DebugDir))
-                DumpDebug(frame, bmp, colour, text);
-
-            return new OcrResult(text, conf);
+                DumpDebug(frame, Render(ink, frame.Width, 0, frame.Height), colour, result.Text);
+            return result;
         }, ct);
     }
 
@@ -69,7 +76,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     /// scenery. Timestamps (~RGB 200,193,188) are the same colour as bright scenery, so
     /// grey ink is accepted only in the timestamp column of a detected coloured line.
     /// </summary>
-    private static byte[] Preprocess(CapturedFrame frame, TextColour colour)
+    private static (byte[] Ink, List<TextLine> Lines) BuildInk(CapturedFrame frame, TextColour colour)
     {
         int w = frame.Width, h = frame.Height;
         var src = frame.Data; // BGRA
@@ -82,8 +89,9 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
             white[p] = WhiteInk(src[i + 2], src[i + 1], src[i]);
         }
 
-        var ink = new byte[w * h];
-        foreach (var line in FindLines(key, w, h))
+        var ink   = new byte[w * h];
+        var lines = FindLines(key, w, h);
+        foreach (var line in lines)
         {
             int tsLeft = Math.Max(0, line.Left - TimestampSpan * line.Height);
             for (int y = line.Top; y <= line.Bottom; y++)
@@ -94,6 +102,17 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
                     ink[row + x] = Math.Max(ink[row + x], white[row + x]);
             }
         }
+        return (ink, lines);
+    }
+
+    /// <summary>
+    /// Renders rows [top, top+h) of the ink map as a black-on-white BMP, upscaled 3×
+    /// bilinearly (smooth glyph edges) then thresholded, with a white margin.
+    /// </summary>
+    private static byte[] Render(byte[] inkMap, int w, int top, int h)
+    {
+        var ink = new byte[w * h];
+        Buffer.BlockCopy(inkMap, top * w, ink, 0, w * h);
 
         int sw = w * Scale, sh = h * Scale;
         int ow = sw + 2 * Border, oh = sh + 2 * Border;
@@ -115,9 +134,9 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
                 int   x1 = Math.Min(x0 + 1, w - 1);
                 float tx = Math.Clamp(fx - x0, 0f, 1f);
 
-                float top = ink[y0 * w + x0] + (ink[y0 * w + x1] - ink[y0 * w + x0]) * tx;
-                float bot = ink[y1 * w + x0] + (ink[y1 * w + x1] - ink[y1 * w + x0]) * tx;
-                float v   = top + (bot - top) * ty;
+                float upper = ink[y0 * w + x0] + (ink[y0 * w + x1] - ink[y0 * w + x0]) * tx;
+                float lower = ink[y1 * w + x0] + (ink[y1 * w + x1] - ink[y1 * w + x0]) * tx;
+                float v     = upper + (lower - upper) * ty;
 
                 gray[dstRow + x] = v >= 128f ? (byte)0 : (byte)255;
             }
@@ -202,17 +221,16 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
 
     // ── Post-processing ─────────────────────────────────────────────────────
 
-    private static string Clean(string? raw)
+    private static string CleanLine(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
 
-        var lines = raw.Split('\n')
-            // Scenery crossing the timestamp column reads as leading "—", "“<<" etc.
-            .Select(l => LeadingJunk().Replace(l.Trim().TrimEnd('\f'), string.Empty))
-            // Drop specks Tesseract read as lone punctuation ("-", ":]", "&").
-            .Where(l => l.Count(char.IsLetterOrDigit) >= 2);
-
-        var text = string.Join("\n", lines);
+        // SingleLine output is one line, but collapse any stray breaks to be safe.
+        var text = string.Join(" ", raw.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+        // Scenery crossing the timestamp column reads as leading "—", "“<<" etc.
+        text = LeadingJunk().Replace(text.TrimEnd('\f'), string.Empty).Trim();
+        // Specks read as lone punctuation ("-", ":]", "aa -") — not a chat line.
+        if (text.Count(char.IsLetterOrDigit) < 5) return string.Empty;
         // "21.35" / "21;35" / "21 35" at the start of a line → "21:35"
         return TimestampSeparator().Replace(text, "$1:$2");
     }
