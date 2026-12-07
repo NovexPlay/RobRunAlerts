@@ -1,9 +1,9 @@
 using RobRunAlertRelay.Models;
 using RobRunAlertRelay.Services.Capture;
 using RobRunAlertRelay.Services.Dedup;
+using RobRunAlertRelay.Services.Detection;
 using RobRunAlertRelay.Services.Discord;
 using RobRunAlertRelay.Services.Ocr;
-using RobRunAlertRelay.Services.Parser;
 
 namespace RobRunAlertRelay.Services.Monitor;
 
@@ -11,7 +11,6 @@ public sealed class ChatMonitor : IDisposable
 {
     private readonly ICaptureService _capture;
     private readonly IOcrEngine      _ocr;
-    private readonly IEventParser    _parser;
     private readonly DedupCache      _dedup;
     private readonly DiscordClient   _discord;
     private readonly AppSettings     _settings;
@@ -28,14 +27,12 @@ public sealed class ChatMonitor : IDisposable
     public ChatMonitor(
         ICaptureService capture,
         IOcrEngine ocr,
-        IEventParser parser,
         DedupCache dedup,
         DiscordClient discord,
         AppSettings settings)
     {
         _capture  = capture;
         _ocr      = ocr;
-        _parser   = parser;
         _dedup    = dedup;
         _discord  = discord;
         _settings = settings;
@@ -71,31 +68,42 @@ public sealed class ChatMonitor : IDisposable
                     continue;
                 }
 
+                // Fast colour scan — skip OCR entirely when no alert colours present
+                var colours = ColorDetector.Scan(frame);
+                if (!colours.HasRed && !colours.HasYellow)
+                {
+                    await Task.Delay(_settings.PollIntervalMs, ct);
+                    continue;
+                }
+
+                // Alert colour detected — run OCR to get the message text
                 var ocr = await _ocr.RecogniseAsync(frame, ct);
+                OcrTextSampled?.Invoke(ocr.Text);
 
-                if (!string.IsNullOrWhiteSpace(ocr.Text))
-                    OcrTextSampled?.Invoke(ocr.Text);
-
-                if (ocr.Confidence < _settings.OcrMinConfidence)
+                if (string.IsNullOrWhiteSpace(ocr.Text))
                 {
                     await Task.Delay(_settings.PollIntervalMs, ct);
                     continue;
                 }
 
-                var parsed = _parser.Parse(ocr.Text);
-                if (parsed is null || parsed.EventType == EventType.Unclassified)
+                // Dedup on OCR text — same message stays in chat across many frames
+                if (!_dedup.TryAdd(ocr.Text))
                 {
                     await Task.Delay(_settings.PollIntervalMs, ct);
                     continue;
                 }
 
-                if (!_dedup.TryAdd(parsed))
-                {
-                    await Task.Delay(_settings.PollIntervalMs, ct);
-                    continue;
-                }
+                // Yellow = Conflict; red = generic Alert until message format is known
+                var eventType = colours.HasYellow ? EventType.Conflict : EventType.Alert;
 
-                var ev = parsed.ToAlarmEvent();
+                var ev = new AlarmEvent
+                {
+                    EventType     = eventType,
+                    RawText       = ocr.Text,
+                    OcrConfidence = ocr.Confidence,
+                    ObservedAtUtc = DateTime.UtcNow
+                };
+
                 await SendToDiscordAsync(ev, ct);
             }
             catch (OperationCanceledException) { break; }
@@ -113,10 +121,11 @@ public sealed class ChatMonitor : IDisposable
     {
         var (channelId, label) = ev.EventType switch
         {
+            EventType.Alert    => (_settings.AlertEnabled    ? _settings.AlertChannelId    : null, "Alert"),
+            EventType.Conflict => (_settings.ConflictEnabled ? _settings.ConflictChannelId : null, "Conflict"),
             EventType.Personal => (_settings.PersonalEnabled ? _settings.PersonalChannelId : null, "Personal"),
             EventType.Clan     => (_settings.ClanEnabled     ? _settings.ClanChannelId     : null, "Clan"),
             EventType.Location => (_settings.LocationEnabled ? _settings.LocationChannelId : null, "Location"),
-            EventType.Conflict => (_settings.ConflictEnabled ? _settings.ConflictChannelId : null, "Conflict"),
             _                  => (null, "—")
         };
 

@@ -2,14 +2,12 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using RobRunAlertRelay.Services.Parser;
 
 namespace RobRunAlertRelay.Services.Dedup;
 
 /// <summary>
-/// In-memory fingerprint cache. Prevents the same raid message — which may remain
-/// visible in the chat across many capture frames — from producing duplicate events.
-/// A re-arm window ensures a genuinely new raid with similar text is still reported.
+/// In-memory fingerprint cache. Prevents the same alert text — which stays visible
+/// in chat across many frames — from firing duplicate Discord messages.
 /// </summary>
 public sealed class DedupCache
 {
@@ -19,23 +17,17 @@ public sealed class DedupCache
     public DedupCache(TimeSpan? window = null)
         => _window = window ?? TimeSpan.FromMinutes(10);
 
-    /// <summary>
-    /// Returns true if this is a new event and records its fingerprint.
-    /// Returns false if the same fingerprint was seen within the dedup window.
-    /// </summary>
-    public bool TryAdd(ParsedEvent ev)
+    public bool TryAdd(string rawText)
     {
         Prune();
-        var fp = Fingerprint(ev);
+        var fp = Fingerprint(rawText);
         return _seen.TryAdd(fp, DateTime.UtcNow);
     }
 
-    public static string Fingerprint(ParsedEvent ev)
+    private static string Fingerprint(string text)
     {
-        var normalised = Regex.Replace(ev.RawText.Trim().ToLowerInvariant(), @"\s+", " ");
-        var input = $"{ev.EventType}:{normalised}";
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(input));
-        return Convert.ToHexString(hash);
+        var normalised = Regex.Replace(text.Trim().ToLowerInvariant(), @"\s+", " ");
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalised)));
     }
 
     private void Prune()

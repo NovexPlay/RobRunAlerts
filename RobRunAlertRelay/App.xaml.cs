@@ -6,7 +6,6 @@ using RobRunAlertRelay.Services.Dedup;
 using RobRunAlertRelay.Services.Discord;
 using RobRunAlertRelay.Services.Monitor;
 using RobRunAlertRelay.Services.Ocr;
-using RobRunAlertRelay.Services.Parser;
 using RobRunAlertRelay.ViewModels;
 
 namespace RobRunAlertRelay;
@@ -27,7 +26,6 @@ public partial class App : Application
         _monitor = new ChatMonitor(
             new WindowsCaptureService(settings),
             new WindowsOcrEngine(),
-            new RobRunParser(),
             new DedupCache(),
             _discord,
             settings);
