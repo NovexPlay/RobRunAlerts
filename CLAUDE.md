@@ -111,11 +111,13 @@ system-message letters (red OR yellow, one combined pass) from the scenery behin
 Chat box is in the **bottom-left** of the game window.
 Calibrated values (4K, ROB RUN as of 2026-12):
 ```
-ChatLeft   = 0.0156 ChatTop    = 0.69
-ChatWidth  = 0.2344 ChatHeight = 0.152
+ChatLeft   = 0.0191 ChatTop    = 0.69
+ChatWidth  = 0.2308 ChatHeight = 0.1426
 ```
-Left starts just before the timestamps; bottom stops above the chat's enter-key
-button. Previous region (0, 0.69, 0.25, 0.20) is migrated in `AppSettings.Load()`.
+= 886×308 px at 4K. Measured from saved captures: text never starts left of 8 px
+or ends lower than 9 px above the bottom — that margin is the minimum (drop shadow,
+and a line touching the edge is discarded). Earlier regions (0/0.25/0.20 and
+0.0156/0.2344/0.152) are migrated in `AppSettings.Load()`.
 If the region needs recalibrating: **ask for a screenshot first**. Do not guess.
 The old value `top=0.38` was capturing the minimap, not the chat.
 
@@ -124,8 +126,8 @@ Thin diagonal scenery edges (e.g. floor tiles, with chromatic aberration) pass t
 yellow key. `FindLines` only counts "stroke" pixels (horizontal run ≥ 3 px, ≥ 6 per
 row) — otherwise one edge crossing the gap between lines merges two lines into one
 band. Coloured ink is clipped to the text's own extent. Regression captures live in
-`screenshots/*-yellow.png` (exact engine input; captured at the old 960-wide region,
-so crop x 60..960, y 0..328 to match the current region); all 18 lines must read exactly.
+`screenshots/` (`*.png` = exact engine input at the region in force when saved; re-crop
+older ones to the current region before testing). Every line must read exactly.
 
 ### Nothing is sent to Discord until the user defines the messages
 `MessageClassifier` (text-only rules) is the **only** path to Discord, and its rule

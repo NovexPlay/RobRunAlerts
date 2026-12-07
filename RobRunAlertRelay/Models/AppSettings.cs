@@ -36,12 +36,13 @@ public sealed class AppSettings
 
     // Chat region as fractions of the game window — calibrated from 4K captures.
     // Chat sits in the bottom-left; top=0.69 starts just above the first chat line.
-    // Left starts just before the timestamps (x≈60 of 3840); bottom stops above the
-    // chat's enter-key button (y≈1818 of 2160), which otherwise reads as a junk line.
-    public float ChatLeft             { get; set; } = 0.0156f;
+    // Measured from saved captures: left edge 8 px before the timestamps (x=73 of 3840),
+    // bottom 9 px below the lowest glyph of the newest line (y=1798 of 2160), above the
+    // chat's enter-key button. Don't go tighter: a line touching the edge is dropped.
+    public float ChatLeft             { get; set; } = 0.0191f;
     public float ChatTop              { get; set; } = 0.69f;
-    public float ChatWidth            { get; set; } = 0.2344f;
-    public float ChatHeight           { get; set; } = 0.152f;
+    public float ChatWidth            { get; set; } = 0.2308f;
+    public float ChatHeight           { get; set; } = 0.1426f;
 
     // ── App behaviour ────────────────────────────────────────────────────────
     public bool MinimizeToTray        { get; set; } = true;
@@ -68,12 +69,14 @@ public sealed class AppSettings
                 s.ChatHeight = 0.20f;
                 s.Save();
             }
-            // Migrate previous region (included empty margin and the enter-key button)
-            if (s.ChatLeft == 0.00f && s.ChatTop == 0.69f && s.ChatWidth == 0.25f && s.ChatHeight == 0.20f)
+            // Migrate earlier default regions to the current calibrated one
+            if (s.ChatTop == 0.69f &&
+                ((s.ChatLeft == 0.00f   && s.ChatWidth == 0.25f   && s.ChatHeight == 0.20f) ||
+                 (s.ChatLeft == 0.0156f && s.ChatWidth == 0.2344f && s.ChatHeight == 0.152f)))
             {
-                s.ChatLeft   = 0.0156f;
-                s.ChatWidth  = 0.2344f;
-                s.ChatHeight = 0.152f;
+                s.ChatLeft   = 0.0191f;
+                s.ChatWidth  = 0.2308f;
+                s.ChatHeight = 0.1426f;
                 s.Save();
             }
             return s;
