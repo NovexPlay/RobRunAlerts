@@ -1,0 +1,12 @@
+<Application x:Class="RobRunRaidAlerts.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tb="http://www.hardcodet.net/taskbar"
+             xmlns:local="clr-namespace:RobRunRaidAlerts"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <tb:TaskbarIcon x:Key="TrayIcon" ToolTipText="Rob Run Raid Alerts"/>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+        <local:BoolToGreenGreyConverter x:Key="BoolToGreenGrey"/>
+    </Application.Resources>
+</Application>

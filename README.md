@@ -1,6 +1,6 @@
-# Rob Run Alerts
+# Rob Run Raid Alerts
 
-Rob Run Alerts watches the ROB RUN game chat and posts raid alarms to your Discord
+Rob Run Raid Alerts watches the ROB RUN game chat and posts raid alarms to your Discord
 server, so you get notified when you're AFK.
 
 It's free and open source, made by [novexplay.com](https://novexplay.com).
@@ -24,13 +24,13 @@ Keep in mind:
 You'll need a Discord server where you can add a bot.
 
 1. Grab the zip from the [latest release](../../releases/latest), unzip it somewhere like
-   your Documents folder and run `RobRunAlerts.exe`.
+   your Documents folder and run `RobRunRaidAlerts.exe`.
 2. Open the Setup page in the app. It walks you through making a Discord bot and inviting
    it to your server, which takes about five minutes.
 3. Paste your bot token in Settings, pick a channel and hit Test Discord. If the test
    message shows up, you're done. Leave it running while you play.
 
-Your bot token and settings are saved on your PC in `%LOCALAPPDATA%\RobRunAlerts`. The
+Your bot token and settings are saved on your PC in `%LOCALAPPDATA%\RobRunRaidAlerts`. The
 token is only ever sent to Discord, to post your alerts.
 
 ## Updates
@@ -47,7 +47,7 @@ what the app saw, which makes it much quicker to fix.
 
 ## Building it yourself
 
-Open `RobRunAlerts.sln` in Visual Studio 2022 (with .NET 8) and press run. Releases are
+Open `RobRunRaidAlerts.sln` in Visual Studio 2022 (with .NET 8) and press run. Releases are
 built by GitHub Actions whenever a version tag like `v1.0.0` is pushed. See
 [release.yml](.github/workflows/release.yml).
 

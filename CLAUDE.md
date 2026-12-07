@@ -1,12 +1,13 @@
-# Rob Run Alerts — Claude Working Notes
+# Rob Run Raid Alerts — Claude Working Notes
 
 ## Project summary
 Standalone Windows WPF .NET 8 tray app. Captures ROB RUN game chat via GDI OCR,
 detects alerts by pixel colour, posts to Discord. No server or login.
-Solution: `RobRunAlerts.sln`. Formerly "ROB RUN Alert Relay", then "Alarm Relay" (renamed
-2026-12-07); `AppSettings.DataDir` moves an old `%LOCALAPPDATA%\RobRunAlertRelay` or
-`RobRunAlarmRelay` folder to `RobRunAlerts` on first launch.
-GitHub: https://github.com/NovexPlay/RobRunAlerts
+Solution: `RobRunRaidAlerts.sln`. Formerly "ROB RUN Alert Relay", "Alarm Relay", then
+"Rob Run Alerts" (renamed 2026-12-07); `AppSettings.DataDir` moves an old
+`%LOCALAPPDATA%\RobRunAlerts`, `RobRunAlarmRelay` or `RobRunAlertRelay` folder to
+`RobRunRaidAlerts` on first launch.
+GitHub: https://github.com/NovexPlay/RobRunRaidAlerts
 Version: `<Version>` in the .csproj (0.1.0); release builds take it from the `v*` tag.
 `UpdateChecker` reads GitHub `releases/latest` at startup and daily, and shows
 "Update available" in the status bar (notify only, no auto-install).
@@ -25,10 +26,10 @@ OCR uses Tesseract. The NuGet package includes the native x64 DLLs automatically
 **Developers (first build on a new machine):** either run the app once to trigger
 the auto-download, or download manually from the repo root:
 ```powershell
-New-Item -ItemType Directory -Force -Path "RobRunAlerts\tessdata"
+New-Item -ItemType Directory -Force -Path "RobRunRaidAlerts\tessdata"
 Invoke-WebRequest `
   -Uri "https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata" `
-  -OutFile "RobRunAlerts\tessdata\eng.traineddata"
+  -OutFile "RobRunRaidAlerts\tessdata\eng.traineddata"
 ```
 
 The file is gitignored. Source: `tessdata_best` for maximum accuracy.
@@ -45,7 +46,7 @@ and run the same steps with the `tesseract` CLI before changing thresholds.
 
 To see what Tesseract actually receives: the **Save captures** toggle in the OCR Debug
 panel (`AppSettings.SaveOcrCaptures`, default off) writes to
-`%LOCALAPPDATA%\RobRunAlerts\ocr-captures\`: `{yyyyMMdd-HHmmss-fff}-{colour}.png`
+`%LOCALAPPDATA%\RobRunRaidAlerts\ocr-captures\`: `{yyyyMMdd-HHmmss-fff}-{colour}.png`
 (captured strip), `.ocr.png` (preprocessed image), `.txt` (result). Saved only when the
 text read changes; newest 1000 captures kept. The time in the file name matches the
 per-read timestamps in OCR Debug. Ask for these files before tuning thresholds — do
@@ -62,7 +63,7 @@ reading the current file will conflict or corrupt the XAML.
 **After every push, verify it succeeded.** The remote can have commits that require a
 rebase. Always check the push exit code; if rejected, `git pull --rebase && git push`.
 
-**Settings persist across rebuilds.** `%LOCALAPPDATA%\RobRunAlerts\settings.json`
+**Settings persist across rebuilds.** `%LOCALAPPDATA%\RobRunRaidAlerts\settings.json`
 stores all AppSettings values including capture region. Changing defaults in code has no
 effect for users who already have a settings file. Use a migration block in
 `AppSettings.Load()` keyed on the old value, as already done for the capture region.
@@ -108,6 +109,11 @@ Records compare by value. Replacing a ComboBox's `ItemsSource` with freshly load
 records keeps an equal item selected and `SelectionChanged` never fires, so anything
 loaded from that handler (e.g. a server's channels) silently goes stale. After a
 refresh, load dependent data explicitly (`LoadServers_Click` → `LoadChannelsAsync`).
+
+### Title bar
+The native title bar is kept and darkened by `DarkTitleBar.Apply(window)` (DWM
+attributes; Win11 also gets exact colours). Call it in every window's
+`OnSourceInitialized`/`SourceInitialized`. Don't replace it with a custom-drawn chrome.
 
 ### UI copy must stay in sync with behaviour
 When a UI feature is removed (e.g. a Save button replaced by auto-save), audit
@@ -194,4 +200,4 @@ OCR Debug is a user-facing diagnostic tool, not a developer log.
    `#AARRGGBB` and that a `ScrollBar` style exists (see WPF pitfalls).
 5. **Pair every settings default change with a migration** in `AppSettings.Load()`.
 6. **Never commit in-game captures** (they show other players' names) or anything from
-   `%LOCALAPPDATA%\RobRunAlerts` (bot token).
+   `%LOCALAPPDATA%\RobRunRaidAlerts` (bot token).

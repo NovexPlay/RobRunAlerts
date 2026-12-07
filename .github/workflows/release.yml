@@ -1,4 +1,4 @@
-# Builds Rob Run Alerts and publishes a GitHub Release.
+# Builds Rob Run Raid Alerts and publishes a GitHub Release.
 #
 # Release:   git tag v1.0.0 && git push origin v1.0.0
 # Test build: Actions tab → "Build and release" → Run workflow (uploads a zip as a
@@ -39,23 +39,23 @@ jobs:
       - name: Publish
         shell: pwsh
         run: >
-          dotnet publish RobRunAlerts/RobRunAlerts.csproj
+          dotnet publish RobRunRaidAlerts/RobRunRaidAlerts.csproj
           -c Release -r win-x64 --self-contained true
           -p:Version=${{ steps.ver.outputs.version }}
-          -o publish/RobRunAlerts
+          -o publish/RobRunRaidAlerts
 
       - name: Zip
         shell: pwsh
         run: |
-          Remove-Item publish/RobRunAlerts/tessdata/.gitkeep -ErrorAction SilentlyContinue
-          Compress-Archive -Path publish/RobRunAlerts -DestinationPath "RobRunAlerts-v${{ steps.ver.outputs.version }}-win-x64.zip"
+          Remove-Item publish/RobRunRaidAlerts/tessdata/.gitkeep -ErrorAction SilentlyContinue
+          Compress-Archive -Path publish/RobRunRaidAlerts -DestinationPath "RobRunRaidAlerts-v${{ steps.ver.outputs.version }}-win-x64.zip"
 
       - name: Upload build (manual runs)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
-          name: RobRunAlerts-win-x64
-          path: RobRunAlerts-*.zip
+          name: RobRunRaidAlerts-win-x64
+          path: RobRunRaidAlerts-*.zip
 
       - name: Create release
         if: github.ref_type == 'tag'
@@ -63,6 +63,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "$env:GITHUB_REF_NAME" "RobRunAlerts-v${{ steps.ver.outputs.version }}-win-x64.zip"
-          --title "Rob Run Alerts $env:GITHUB_REF_NAME"
+          gh release create "$env:GITHUB_REF_NAME" "RobRunRaidAlerts-v${{ steps.ver.outputs.version }}-win-x64.zip"
+          --title "Rob Run Raid Alerts $env:GITHUB_REF_NAME"
           --generate-notes
