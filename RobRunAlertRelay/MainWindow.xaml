@@ -308,10 +308,16 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="OCR Debug" FontSize="16"
-                           FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="OCR Debug" FontSize="16" FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                    <Button DockPanel.Dock="Right" Content="Clear"
+                            Command="{Binding ClearOcrLogCommand}"
+                            Padding="10,3" FontSize="11"
+                            HorizontalAlignment="Right"/>
+                </DockPanel>
                 <TextBox Grid.Row="1"
-                         Text="{Binding LastOcrText, Mode=OneWay}"
+                         Text="{Binding OcrDebugLog, Mode=OneWay}"
                          IsReadOnly="True" TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto"
                          FontFamily="Consolas" FontSize="11"

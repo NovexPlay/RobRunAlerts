@@ -138,18 +138,35 @@ public sealed class ChatMonitor : IDisposable
 
     private async Task ProcessColourAsync(CapturedFrame strip, bool isYellow, CancellationToken ct)
     {
-        // OCR just the rows that contain the coloured text — not the full chat
-        var ocr = await _ocr.RecogniseAsync(strip, ct);
+        var ocr  = await _ocr.RecogniseAsync(strip, ct);
         var text = ocr.Text?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(text))
+            return;
 
-        OcrTextSampled?.Invoke($"[{(isYellow ? "yellow" : "red")}] {text}");
-
-        if (string.IsNullOrWhiteSpace(text)) return;
+        // Yellow: dedup before classification so every distinct message logs once,
+        // including unclassified ones (arrests, join/leave etc.)
+        if (isYellow && !_dedup.TryAdd(text))
+        {
+            OcrTextSampled?.Invoke($"duplicate: {text}");
+            return;
+        }
 
         EventType? eventType = isYellow ? ClassifyYellow(text) : EventType.Alert;
-        if (eventType is null) return; // unknown yellow system message — ignore
 
-        if (!_dedup.TryAdd(text)) return; // same message still on screen
+        if (eventType is null)
+        {
+            OcrTextSampled?.Invoke(text);
+            return;
+        }
+
+        // Red: dedup here (yellow already deduped above)
+        if (!isYellow && !_dedup.TryAdd(text))
+        {
+            OcrTextSampled?.Invoke($"duplicate: {text}");
+            return;
+        }
+
+        OcrTextSampled?.Invoke(text);
 
         var ev = new AlarmEvent
         {

@@ -36,10 +36,10 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private bool   _isTesting;
     [ObservableProperty] private bool   _isGameFound;
     [ObservableProperty] private string _statusText  = "Ready.";
-    [ObservableProperty] private string _lastOcrText = string.Empty;
+    [ObservableProperty] private string _ocrDebugLog = string.Empty;
 
-    public string CaptureStatusLabel => IsGameFound   ? "ROB RUN active" : "Game not found";
-    public string DiscordStatusLabel  => IsConfigured  ? "Bot ready"      : "Not configured";
+    public string CaptureStatusLabel => IsGameFound  ? "Game detected"  : "Game not found";
+    public string DiscordStatusLabel  => IsConfigured ? "Discord ready"  : "Not configured";
     public string MonitoringHintText  => IsGameFound
         ? "Waiting for an alert in the game chat…"
         : "Start ROB RUN to begin monitoring.";
@@ -121,8 +121,16 @@ public sealed partial class MainViewModel : ViewModelBase
         });
     }
 
+    [RelayCommand]
+    private void ClearOcrLog() => OcrDebugLog = string.Empty;
+
     private void OnOcrTextSampled(string text)
-        => Application.Current.Dispatcher.Invoke(() => LastOcrText = text);
+        => Application.Current.Dispatcher.Invoke(() =>
+        {
+            OcrDebugLog = OcrDebugLog.Length == 0 ? text : text + "\n\n" + OcrDebugLog;
+            if (OcrDebugLog.Length > 20_000)
+                OcrDebugLog = OcrDebugLog[..15_000];
+        });
 
     private void OnStatusChanged(string message)
         => Application.Current.Dispatcher.Invoke(() => StatusText = message);
