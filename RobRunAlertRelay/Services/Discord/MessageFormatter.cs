@@ -17,12 +17,14 @@ public static class MessageFormatter
             EventType.Alert => string.Join("\n",
                 "🚨 **ROB RUN — ALERT**",
                 $"Time: {time}",
-                string.IsNullOrWhiteSpace(ev.RawText) ? null : $"```{ev.RawText.Trim()}```"
+                string.IsNullOrWhiteSpace(ev.RawText) ? string.Empty : $">>> {ev.RawText.Trim()}"
             ).TrimEnd(),
 
             EventType.Conflict => string.Join("\n",
-                "⚔️ **ROB RUN — CONFLICT START FOR DISTRICTS**",
-                $"Time: {time}"),
+                "⚔️ **ROB RUN — CONFLICT**",
+                $"Time: {time}",
+                string.IsNullOrWhiteSpace(ev.RawText) ? string.Empty : $">>> {ev.RawText.Trim()}"
+            ).TrimEnd(),
 
             EventType.Personal => string.Join("\n",
                 "🚨 **ROB RUN — YOUR STRUCTURE IS BEING RAIDED**",
