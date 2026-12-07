@@ -244,12 +244,18 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         text = LeadingJunk().Replace(text.TrimEnd('\f'), string.Empty).Trim();
         // Specks read as lone punctuation ("-", ":]", "aa -") — not a chat line.
         if (text.Count(char.IsLetterOrDigit) < 5) return string.Empty;
+        // Scenery specks after the message read as trailing lone characters ("arrested! i").
+        text = TrailingSpecks().Replace(text, string.Empty);
         // "21.35" / "21;35" / "21 35" at the start of a line → "21:35"
         return TimestampSeparator().Replace(text, "$1:$2");
     }
 
     [GeneratedRegex(@"(?m)^(\d{2})[^\d:\w]{1,3}(\d{2})\b")]
     private static partial Regex TimestampSeparator();
+
+    // One or more whitespace-separated single characters at the end of the line.
+    [GeneratedRegex(@"(\s+\S)+$")]
+    private static partial Regex TrailingSpecks();
 
     // Anything before the first letter, digit or "[" (clan tags start with "[").
     [GeneratedRegex(@"^[^\p{L}\p{N}\[]+")]

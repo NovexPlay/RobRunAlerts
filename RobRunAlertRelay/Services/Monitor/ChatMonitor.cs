@@ -138,13 +138,22 @@ public sealed class ChatMonitor : IDisposable
     private async Task HandleConfirmedAsync(ConfirmedLine line, bool isYellow, CancellationToken ct)
     {
         var text = line.Text;
+        var reads = string.Concat(line.Reads.Select(r => $"\n    {r.CapturedAt:HH:mm:ss.fff}  {r.Text}"));
+
+        // Every system line is "HH:MM <message>" or "<Name> Chat". Anything else is a
+        // misread (OCR can repeat the same garbage when the scenery behind it is static),
+        // so it is shown for diagnosis but never classified or relayed.
+        if (!ChatLineFormat.IsMatch(text))
+        {
+            OcrTextSampled?.Invoke("unreadable: " + text + reads);
+            return;
+        }
+
         EventType? eventType = isYellow ? ClassifyYellow(text) : ClassifyRed(text);
 
         // Agreed text first, then each capture's raw read on its own line for comparison,
         // tagged with its capture time (matches the file name when Save captures is on).
-        var debug = (eventType is null && !isYellow ? "filtered: " : "") + text
-                  + string.Concat(line.Reads.Select(r => $"\n    {r.CapturedAt:HH:mm:ss.fff}  {r.Text}"));
-        OcrTextSampled?.Invoke(debug);
+        OcrTextSampled?.Invoke((eventType is null && !isYellow ? "filtered: " : "") + text + reads);
 
         if (eventType is null)
             return;
@@ -164,6 +173,10 @@ public sealed class ChatMonitor : IDisposable
     // Environmental red text (signs, HUD elements, OCR noise) has no timestamp.
     // Add specific raid/alert patterns here as exact message text is confirmed in OCR Debug.
     private static readonly Regex GameTimePattern = new(@"\b\d{1,2}:\d{2}\b", RegexOptions.Compiled);
+
+    // "22:15 WEEDZ was arrested!" or "Looty Bay Chat".
+    private static readonly Regex ChatLineFormat = new(
+        @"^(\d{1,2}:\d{2}\s+\S.*|\S.*Chat)$", RegexOptions.Compiled);
 
     private static EventType? ClassifyRed(string text)
     {
