@@ -26,9 +26,14 @@ Invoke-WebRequest `
 The file (~94 MB) is gitignored. Source: `tessdata_best` for maximum accuracy.
 
 ### OCR preprocessing / debugging
-`TesseractOcrEngine` keys on the text colour (red or yellow pass, plus near-white for
-timestamps) instead of a brightness threshold — the chat box is semi-transparent, so
-brightness lets the game world bleed in and merges letters. Page seg mode is SingleBlock.
+Chat text is drawn straight over the game world (no backing box) with a drop shadow.
+Yellow ≈ RGB(235,185,50); timestamps are grey ≈ RGB(200,193,188) — the same colour
+as bright scenery, so grey cannot be keyed on colour alone.
+`TesseractOcrEngine` therefore: keys on the pass colour (red/yellow), finds text-line
+bands from that colour (rejecting narrow blobs: icons, window frames), and accepts grey
+ink only in the timestamp column left of each line. Page seg mode is SingleBlock.
+Reproduce offline: crop `screenshots/*.jpg` to the capture region and run the same
+steps with the `tesseract` CLI before changing thresholds.
 
 To see what Tesseract actually receives, create
 `%LOCALAPPDATA%\RobRunAlertRelay\ocr-debug\`. While it exists, each OCR pass writes

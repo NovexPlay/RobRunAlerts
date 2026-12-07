@@ -63,19 +63,37 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     // ── Preprocessing ────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Builds a black-on-white image containing only pixels that look like text of the
-    /// requested colour (plus near-white, which covers timestamps on the same line).
-    /// The chat box is semi-transparent, so a plain brightness threshold lets the game
-    /// world behind it bleed in and fattens glyphs until letters and words merge.
+    /// Builds a black-on-white image containing only the chat lines of the requested
+    /// colour, plus the grey timestamp just left of each line. Chat text is drawn
+    /// straight over the game world (no backing box), so a brightness threshold picks up
+    /// scenery. Timestamps (~RGB 200,193,188) are the same colour as bright scenery, so
+    /// grey ink is accepted only in the timestamp column of a detected coloured line.
     /// </summary>
     private static byte[] Preprocess(CapturedFrame frame, TextColour colour)
     {
         int w = frame.Width, h = frame.Height;
         var src = frame.Data; // BGRA
 
+        var key   = new byte[w * h];
+        var white = new byte[w * h];
+        for (int p = 0, i = 0; p < key.Length; p++, i += 4)
+        {
+            key[p]   = KeyInk(src[i + 2], src[i + 1], src[i], colour);
+            white[p] = WhiteInk(src[i + 2], src[i + 1], src[i]);
+        }
+
         var ink = new byte[w * h];
-        for (int p = 0, i = 0; p < ink.Length; p++, i += 4)
-            ink[p] = InkLevel(src[i + 2], src[i + 1], src[i], colour);
+        foreach (var line in FindLines(key, w, h))
+        {
+            int tsLeft = Math.Max(0, line.Left - TimestampSpan * line.Height);
+            for (int y = line.Top; y <= line.Bottom; y++)
+            {
+                int row = y * w;
+                Buffer.BlockCopy(key, row, ink, row, w);
+                for (int x = tsLeft; x < line.Left; x++)
+                    ink[row + x] = Math.Max(ink[row + x], white[row + x]);
+            }
+        }
 
         int sw = w * Scale, sh = h * Scale;
         int ow = sw + 2 * Border, oh = sh + 2 * Border;
@@ -108,20 +126,78 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         return EncodeBmp(gray, ow, oh, bytesPerPixel: 1);
     }
 
-    /// <summary>0 = background, 255 = definitely text.</summary>
-    private static byte InkLevel(int r, int g, int b, TextColour colour)
-    {
-        // Colour key: how strongly the pixel is the target hue rather than grey/brown.
-        // Red text (R>160, G,B<90) scores ≥70; yellow text scores ~100+; background ~0.
-        int key    = colour == TextColour.Red ? r - Math.Max(g, b) : Math.Min(r, g) - b;
-        int keyInk = (key - 30) * 255 / 70;
+    // Grey timestamp ink is accepted up to this many line-heights left of the coloured text.
+    private const int TimestampSpan = 6;
 
-        // Near-white, low-saturation pixels (timestamps). Mid-grey scenery stays below 140.
+    private readonly record struct TextLine(int Top, int Bottom, int Left, int Height);
+
+    /// <summary>
+    /// Finds horizontal bands of coloured text. A band must be at least 8 px tall, must
+    /// not touch the strip edge (a half-visible line OCRs as junk), and its widest run of
+    /// coloured columns must be ≥ 3× its height — this rejects icons and scenery such as
+    /// a beige window frame or the HUD crown, which are narrow for their height.
+    /// </summary>
+    private static List<TextLine> FindLines(byte[] key, int w, int h)
+    {
+        const int strong = 128, rowGap = 2, pad = 3;
+
+        var rowHas = new bool[h];
+        for (int y = 0; y < h; y++)
+        {
+            int n = 0;
+            for (int x = 0, p = y * w; x < w && n < 2; x++, p++)
+                if (key[p] >= strong) n++;
+            rowHas[y] = n >= 2;
+        }
+
+        var lines = new List<TextLine>();
+        for (int y = 0; y < h; )
+        {
+            if (!rowHas[y]) { y++; continue; }
+            int s = y, e = y;
+            while (y < h && (rowHas[y] || y - e <= rowGap))
+            {
+                if (rowHas[y]) e = y;
+                y++;
+            }
+
+            int bh = e - s + 1;
+            if (bh < 8 || s == 0 || e == h - 1) continue;
+
+            // Widest cluster of ink columns, bridging gaps up to one line-height (word spaces).
+            int bestL = -1, bestR = -2, curL = -1, prev = -1;
+            for (int x = 0; x < w; x++)
+            {
+                bool colHas = false;
+                for (int yy = s; yy <= e && !colHas; yy++)
+                    colHas = key[yy * w + x] >= strong;
+                if (!colHas) continue;
+
+                if (curL < 0 || x - prev > bh) curL = x;
+                prev = x;
+                if (prev - curL > bestR - bestL) { bestL = curL; bestR = prev; }
+            }
+            if (bestL < 0 || bestR - bestL < 3 * bh) continue;
+
+            lines.Add(new TextLine(Math.Max(0, s - pad), Math.Min(h - 1, e + pad), bestL, bh));
+        }
+        return lines;
+    }
+
+    /// <summary>How strongly the pixel is the target hue rather than grey/brown (0–255).</summary>
+    private static byte KeyInk(int r, int g, int b, TextColour colour)
+    {
+        // Red text (R>160, G,B<90) scores ≥70; game yellow (~235,185,50) scores ~85–130.
+        int key = colour == TextColour.Red ? r - Math.Max(g, b) : Math.Min(r, g) - b;
+        return (byte)Math.Clamp((key - 30) * 255 / 70, 0, 255);
+    }
+
+    /// <summary>Near-white, low-saturation pixels — the grey timestamps (0–255).</summary>
+    private static byte WhiteInk(int r, int g, int b)
+    {
         int min = Math.Min(r, Math.Min(g, b));
         int max = Math.Max(r, Math.Max(g, b));
-        int whiteInk = max - min < 60 ? (min - 140) * 255 / 60 : 0;
-
-        return (byte)Math.Clamp(Math.Max(keyInk, whiteInk), 0, 255);
+        return max - min < 60 ? (byte)Math.Clamp((min - 140) * 255 / 60, 0, 255) : (byte)0;
     }
 
     // ── Post-processing ─────────────────────────────────────────────────────
@@ -131,7 +207,8 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
 
         var lines = raw.Split('\n')
-            .Select(l => l.Trim().TrimEnd('\f'))
+            // Scenery crossing the timestamp column reads as leading "—", "“<<" etc.
+            .Select(l => LeadingJunk().Replace(l.Trim().TrimEnd('\f'), string.Empty))
             // Drop specks Tesseract read as lone punctuation ("-", ":]", "&").
             .Where(l => l.Count(char.IsLetterOrDigit) >= 2);
 
@@ -142,6 +219,10 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
 
     [GeneratedRegex(@"(?m)^(\d{2})[^\d:\w]{1,3}(\d{2})\b")]
     private static partial Regex TimestampSeparator();
+
+    // Anything before the first letter, digit or "[" (clan tags start with "[").
+    [GeneratedRegex(@"^[^\p{L}\p{N}\[]+")]
+    private static partial Regex LeadingJunk();
 
     // ── Debug dump ───────────────────────────────────────────────────────────
 
