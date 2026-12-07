@@ -78,12 +78,27 @@ public sealed class ChatMonitor : IDisposable
                     continue;
                 }
 
-                // Alert colour detected — run OCR to get the message text
+                // Colour detected — run OCR to get the message text
                 var ocr = await _ocr.RecogniseAsync(frame, ct);
                 OcrTextSampled?.Invoke(ocr.Text);
 
                 if (string.IsNullOrWhiteSpace(ocr.Text))
                 {
+                    await Task.Delay(_settings.PollIntervalMs, ct);
+                    continue;
+                }
+
+                // Classify: yellow messages are system messages — only known types get relayed.
+                // Red messages (raids/alerts) are always relayed in full.
+                EventType? eventType = null;
+                if (colours.HasYellow)
+                    eventType = ClassifyYellow(ocr.Text);
+                else if (colours.HasRed)
+                    eventType = EventType.Alert;
+
+                if (eventType is null)
+                {
+                    // Unknown yellow system message — visible in OCR Debug, not relayed
                     await Task.Delay(_settings.PollIntervalMs, ct);
                     continue;
                 }
@@ -95,12 +110,9 @@ public sealed class ChatMonitor : IDisposable
                     continue;
                 }
 
-                // Yellow = Conflict; red = generic Alert until message format is known
-                var eventType = colours.HasYellow ? EventType.Conflict : EventType.Alert;
-
                 var ev = new AlarmEvent
                 {
-                    EventType     = eventType,
+                    EventType     = eventType.Value,
                     RawText       = ocr.Text,
                     OcrConfidence = ocr.Confidence,
                     ObservedAtUtc = DateTime.UtcNow
@@ -153,6 +165,20 @@ public sealed class ChatMonitor : IDisposable
         }
 
         DetectionRecorded?.Invoke(DetectionRecord.FromEvent(ev, label, success));
+    }
+
+    // Yellow system message classifier — only known message types are relayed.
+    // Add patterns here as new message types are discovered in the OCR Debug tab.
+    private static EventType? ClassifyYellow(string text)
+    {
+        if (text.Contains("Conflict Start", StringComparison.OrdinalIgnoreCase))
+            return EventType.Conflict;
+
+        // Known yellow messages we intentionally ignore:
+        // - arrests ("has been arrested")
+        // - join/leave notifications
+        // Any other yellow message → null (not relayed)
+        return null;
     }
 
     private static string ChannelLabel(string name, string fallback)
