@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Navigation;
+using System.Windows.Threading;
 using RobRunAlertRelay.Models;
 using RobRunAlertRelay.Services.Discord;
 using RobRunAlertRelay.ViewModels;
@@ -11,7 +13,9 @@ namespace RobRunAlertRelay;
 
 public partial class MainWindow : Window
 {
-    private AppSettings? _settings;
+    private AppSettings?      _settings;
+    private bool              _autoSaveEnabled;
+    private DispatcherTimer?  _saveTimer;
 
     public MainWindow() => InitializeComponent();
 
@@ -42,7 +46,6 @@ public partial class MainWindow : Window
             case 0: DetectionsPanel.Visibility = Visibility.Visible; break;
             case 1:
                 SettingsPanel.Visibility = Visibility.Visible;
-                // Auto-load servers if token is set and dropdowns are empty
                 if (!string.IsNullOrWhiteSpace(BotTokenBox.Password) && GuildBox.ItemsSource is null)
                     LoadServers_Click(this, new RoutedEventArgs());
                 break;
@@ -56,13 +59,16 @@ public partial class MainWindow : Window
     private void PopulateSettingsFields()
     {
         if (_settings is null) return;
+        _autoSaveEnabled             = false;
         BotTokenBox.Password         = _settings.BotToken;
         AlertEnabledBox.IsChecked    = _settings.AlertEnabled;
         ConflictEnabledBox.IsChecked = _settings.ConflictEnabled;
-        PollIntervalBox.Text         = _settings.PollIntervalMs.ToString();
+        PollIntervalBox.Text         = (_settings.PollIntervalMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture);
 
         if (!string.IsNullOrWhiteSpace(_settings.AlertChannelId))
             LoadStatusText.Text = "Previously saved — click Load Servers to change channels.";
+
+        _autoSaveEnabled = true;
     }
 
     private async void LoadServers_Click(object sender, RoutedEventArgs e)
@@ -107,6 +113,7 @@ public partial class MainWindow : Window
     {
         if (GuildBox.SelectedItem is not GuildInfo guild) return;
 
+        _autoSaveEnabled             = false;
         AlertChannelBox.IsEnabled    = false;
         ConflictChannelBox.IsEnabled = false;
         LoadStatusText.Text          = $"Loading channels for {guild.Name}…";
@@ -134,9 +141,30 @@ public partial class MainWindow : Window
         {
             LoadStatusText.Text = $"Could not load channels: {ex.Message}";
         }
+        finally
+        {
+            _autoSaveEnabled = true;
+        }
     }
 
-    private void SaveSettings_Click(object sender, RoutedEventArgs e)
+    // ── Auto-save ────────────────────────────────────────────────────────────
+
+    private void AutoSave_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_autoSaveEnabled) AutoSave();
+    }
+
+    private void AutoSave_Toggle(object sender, RoutedEventArgs e)
+    {
+        if (_autoSaveEnabled) AutoSave();
+    }
+
+    private void ChannelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_autoSaveEnabled) AutoSave();
+    }
+
+    private void AutoSave()
     {
         if (_settings is null) return;
 
@@ -156,17 +184,35 @@ public partial class MainWindow : Window
             _settings.ConflictChannelName = conflict.Name;
         }
 
-        if (int.TryParse(PollIntervalBox.Text, out int ms) && ms >= 100)
-            _settings.PollIntervalMs = ms;
+        if (double.TryParse(PollIntervalBox.Text, NumberStyles.Any,
+                CultureInfo.InvariantCulture, out double secs) && secs >= 0.1)
+            _settings.PollIntervalMs = (int)(secs * 1000);
 
         _settings.Save();
-        SaveStatusText.Text = "Saved ✓";
+        ShowSavedBriefly();
 
         if (DataContext is MainViewModel vm)
-        {
             vm.RefreshConfigured();
-        }
     }
+
+    private void ShowSavedBriefly()
+    {
+        SaveStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
+            System.Windows.Media.Color.FromRgb(0, 229, 132));
+        SaveStatusText.Text = "Auto-saved ✓";
+
+        _saveTimer?.Stop();
+        _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _saveTimer.Tick += (_, _) =>
+        {
+            SaveStatusText.Text = string.Empty;
+            _saveTimer?.Stop();
+        };
+        _saveTimer.Start();
+    }
+
+    // ── Kept for compatibility (no longer wired to a button) ─────────────────
+    private void SaveSettings_Click(object sender, RoutedEventArgs e) => AutoSave();
 
     // ── Hyperlink handler ────────────────────────────────────────────────────
 

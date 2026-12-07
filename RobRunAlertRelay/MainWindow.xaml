@@ -11,6 +11,12 @@
 
     <Window.Resources>
 
+        <!-- Override system selection colors to prevent highlight bleed-through -->
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}"                      Color="#1C2333"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}"                  Color="#E6EDF3"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}"     Color="#161B22"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#8B949E"/>
+
         <!-- ── Nav item ── -->
         <Style x:Key="NavItem" TargetType="ListBoxItem">
             <Setter Property="Padding"          Value="11,10,14,10"/>
@@ -588,7 +594,8 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <PasswordBox x:Name="BotTokenBox" Grid.Column="0" Margin="0,0,8,0"
-                                             Style="{StaticResource DarkPassword}"/>
+                                             Style="{StaticResource DarkPassword}"
+                                             LostFocus="AutoSave_LostFocus"/>
                                 <Button x:Name="LoadBtn" Grid.Column="1"
                                         Content="Load Servers" Style="{StaticResource AccentBtn}"
                                         Click="LoadServers_Click"/>
@@ -627,10 +634,12 @@
                                            Foreground="#E6EDF3" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <ComboBox x:Name="AlertChannelBox" Grid.Column="1"
                                           Style="{StaticResource DarkCombo}"
-                                          DisplayMemberPath="Name" IsEnabled="False"/>
+                                          DisplayMemberPath="Name" IsEnabled="False"
+                                          SelectionChanged="ChannelBox_SelectionChanged"/>
                                 <CheckBox x:Name="AlertEnabledBox" Grid.Column="2"
                                           Style="{StaticResource ToggleSwitch}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                          VerticalAlignment="Center" Margin="10,0,0,0"
+                                          Checked="AutoSave_Toggle" Unchecked="AutoSave_Toggle"/>
                             </Grid>
                             <Border Height="1" Background="#21262D" Margin="0,12,0,12"/>
                             <!-- Conflict row -->
@@ -644,10 +653,12 @@
                                            Foreground="#E6EDF3" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <ComboBox x:Name="ConflictChannelBox" Grid.Column="1"
                                           Style="{StaticResource DarkCombo}"
-                                          DisplayMemberPath="Name" IsEnabled="False"/>
+                                          DisplayMemberPath="Name" IsEnabled="False"
+                                          SelectionChanged="ChannelBox_SelectionChanged"/>
                                 <CheckBox x:Name="ConflictEnabledBox" Grid.Column="2"
                                           Style="{StaticResource ToggleSwitch}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                          VerticalAlignment="Center" Margin="10,0,0,0"
+                                          Checked="AutoSave_Toggle" Unchecked="AutoSave_Toggle"/>
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -661,27 +672,27 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="68"/>
+                                    <ColumnDefinition Width="90"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="Screenshot interval" VerticalAlignment="Center"
                                            FontSize="12.5" Foreground="#E6EDF3"/>
                                 <TextBox x:Name="PollIntervalBox" Grid.Column="1"
-                                         Style="{StaticResource DarkInput}" Margin="10,0,0,0"/>
-                                <TextBlock Grid.Column="2" Text="ms" Foreground="#484F58"
+                                         Style="{StaticResource DarkInput}" Margin="10,0,0,0"
+                                         Padding="8,5"
+                                         LostFocus="AutoSave_LostFocus"/>
+                                <TextBlock Grid.Column="2" Text="s" Foreground="#484F58"
                                            VerticalAlignment="Center" Margin="8,0,0,0" FontSize="11.5"/>
                             </Grid>
                         </StackPanel>
                     </Border>
 
-                    <!-- Save + Test Discord -->
+                    <!-- Test Discord + auto-save indicator -->
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="Save" Style="{StaticResource PrimaryBtn}"
-                                Padding="20,8" Margin="0,0,8,0" Click="SaveSettings_Click"/>
                         <Button Content="Test Discord" Style="{StaticResource GhostBtn}"
                                 Command="{Binding TestDiscordCommand}" Padding="20,8"/>
                     </StackPanel>
-                    <TextBlock x:Name="SaveStatusText" Foreground="#00E584"
+                    <TextBlock x:Name="SaveStatusText" Foreground="#484F58"
                                FontSize="11" Margin="0,8,0,0"/>
                 </StackPanel>
             </ScrollViewer>
