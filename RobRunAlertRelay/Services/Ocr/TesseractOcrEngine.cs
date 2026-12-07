@@ -1,7 +1,10 @@
 using System.Buffers.Binary;
 using System.IO;
 using System.Text.RegularExpressions;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Tesseract;
+using RobRunAlertRelay.Models;
 using RobRunAlertRelay.Services.Capture;
 
 namespace RobRunAlertRelay.Services.Ocr;
@@ -13,18 +16,22 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     private const int Scale  = 3;
     // White margin around the image — Tesseract segments poorly when ink touches the edge.
     private const int Border = 12;
-    private const int MaxDebugFiles = 60;
+    // Saved captures kept (each is a raw .png, an .ocr.png and a .txt).
+    private const int MaxSavedCaptures = 1000;
 
-    // Opt-in debug dump: create this folder and every OCR pass writes the raw strip,
-    // the image Tesseract actually saw, and the text it returned. Delete it to stop.
-    private static readonly string DebugDir = Path.Combine(
+    /// <summary>Where "Save captures" (OCR Debug panel) writes the images it analyses.</summary>
+    public static readonly string CapturesDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "RobRunAlertRelay", "ocr-debug");
+        "RobRunAlertRelay", "ocr-captures");
 
     private readonly TesseractEngine _engine;
+    private readonly AppSettings     _settings;
+    // Last saved text per colour: a capture is saved only when what was read changes.
+    private readonly Dictionary<TextColour, string> _lastSavedText = new();
 
-    public TesseractOcrEngine()
+    public TesseractOcrEngine(AppSettings settings)
     {
+        _settings = settings;
         var tessDataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
         try
         {
@@ -61,8 +68,8 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
             }
 
             var result = new OcrResult(lines);
-            if (Directory.Exists(DebugDir))
-                DumpDebug(frame, Render(ink, frame.Width, 0, frame.Height), colour, result.Text);
+            if (_settings.SaveOcrCaptures)
+                SaveCapture(frame, ink, colour, result.Text);
             return result;
         }, ct);
     }
@@ -111,6 +118,12 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     /// </summary>
     private static byte[] Render(byte[] inkMap, int w, int top, int h)
     {
+        var (gray, ow, oh) = RenderGray(inkMap, w, top, h);
+        return EncodeBmp(gray, ow, oh, bytesPerPixel: 1);
+    }
+
+    private static (byte[] Gray, int Width, int Height) RenderGray(byte[] inkMap, int w, int top, int h)
+    {
         var ink = new byte[w * h];
         Buffer.BlockCopy(inkMap, top * w, ink, 0, w * h);
 
@@ -142,7 +155,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
             }
         }
 
-        return EncodeBmp(gray, ow, oh, bytesPerPixel: 1);
+        return (gray, ow, oh);
     }
 
     // Grey timestamp ink is accepted up to this many line-heights left of the coloured text.
@@ -242,24 +255,51 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     [GeneratedRegex(@"^[^\p{L}\p{N}\[]+")]
     private static partial Regex LeadingJunk();
 
-    // ── Debug dump ───────────────────────────────────────────────────────────
+    // ── Saved captures ───────────────────────────────────────────────────────
 
-    private static void DumpDebug(CapturedFrame frame, byte[] processedBmp, TextColour colour, string text)
+    /// <summary>
+    /// Writes <c>{time}-{colour}.png</c> (what was captured), <c>.ocr.png</c> (what
+    /// Tesseract was given) and <c>.txt</c> (what it read). The time matches the read
+    /// timestamps shown in OCR Debug. Skipped when the text equals the last saved
+    /// capture of this colour, so a line sitting on screen isn't saved every poll.
+    /// </summary>
+    private void SaveCapture(CapturedFrame frame, byte[] ink, TextColour colour, string text)
     {
+        if (_lastSavedText.TryGetValue(colour, out var last) && last == text)
+            return;
+        _lastSavedText[colour] = text;
+
         try
         {
-            var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff");
-            var stem  = Path.Combine(DebugDir, $"{stamp}-{colour.ToString().ToLowerInvariant()}");
-            File.WriteAllBytes(stem + "-raw.bmp", EncodeBmp(frame.Data, frame.Width, frame.Height, bytesPerPixel: 4));
-            File.WriteAllBytes(stem + "-ocr.bmp", processedBmp);
+            Directory.CreateDirectory(CapturesDir);
+            var stem = Path.Combine(CapturesDir,
+                $"{frame.CapturedAt:yyyyMMdd-HHmmss-fff}-{colour.ToString().ToLowerInvariant()}");
+
+            // GDI leaves alpha undefined — Bgr32 ignores it.
+            WritePng(stem + ".png", BitmapSource.Create(frame.Width, frame.Height, 96, 96,
+                PixelFormats.Bgr32, null, frame.Data, frame.Width * 4));
+
+            var (gray, ow, oh) = RenderGray(ink, frame.Width, 0, frame.Height);
+            WritePng(stem + ".ocr.png", BitmapSource.Create(ow, oh, 96, 96,
+                PixelFormats.Gray8, null, gray, ow));
+
             File.WriteAllText(stem + ".txt", text);
 
-            foreach (var old in new DirectoryInfo(DebugDir).GetFiles()
-                         .OrderByDescending(f => f.Name).Skip(MaxDebugFiles))
-                old.Delete();
+            var files = new DirectoryInfo(CapturesDir).GetFiles();
+            if (files.Length > MaxSavedCaptures * 3)
+                foreach (var old in files.OrderByDescending(f => f.Name).Skip(MaxSavedCaptures * 3))
+                    old.Delete();
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    private static void WritePng(string path, BitmapSource image)
+    {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        using var fs = File.Create(path);
+        encoder.Save(fs);
     }
 
     /// <summary>

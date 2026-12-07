@@ -873,11 +873,23 @@
                 <DockPanel Grid.Row="0" Margin="0,0,0,14">
                     <TextBlock Text="OCR Debug" FontSize="14" FontWeight="SemiBold"
                                Foreground="#E6EDF3" VerticalAlignment="Center"/>
-                    <Button DockPanel.Dock="Right" Content="Clear"
-                            Command="{Binding ClearOcrLogCommand}"
-                            Style="{StaticResource GhostBtn}"
-                            Padding="12,5" FontSize="11.5"
-                            HorizontalAlignment="Right"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                                HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock Text="Save captures" FontSize="11.5" Foreground="#8B949E"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"
+                                   ToolTip="Save each image the OCR analyses (only when the text read changes), so misreads can be checked later."/>
+                        <CheckBox Style="{StaticResource ToggleSwitch}"
+                                  IsChecked="{Binding SaveOcrCaptures, Mode=TwoWay}"
+                                  VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <Button Content="Open folder"
+                                Command="{Binding OpenCapturesFolderCommand}"
+                                Style="{StaticResource GhostBtn}"
+                                Padding="12,5" FontSize="11.5" Margin="0,0,8,0"/>
+                        <Button Content="Clear"
+                                Command="{Binding ClearOcrLogCommand}"
+                                Style="{StaticResource GhostBtn}"
+                                Padding="12,5" FontSize="11.5"/>
+                    </StackPanel>
                 </DockPanel>
                 <Border Grid.Row="1" Background="#0D1117" BorderBrush="#21262D"
                         BorderThickness="1" CornerRadius="8">

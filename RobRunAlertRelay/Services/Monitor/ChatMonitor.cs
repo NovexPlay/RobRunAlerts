@@ -83,9 +83,9 @@ public sealed class ChatMonitor : IDisposable
                     ? (await _ocr.RecogniseAsync(frame.CropRows(colours.YellowMinY, colours.YellowMaxY), TextColour.Yellow, ct)).Lines
                     : Array.Empty<OcrLine>();
 
-                foreach (var line in _redLines.AddCapture(redReads))
+                foreach (var line in _redLines.AddCapture(redReads, frame.CapturedAt))
                     await HandleConfirmedAsync(line, isYellow: false, ct);
-                foreach (var line in _yellowLines.AddCapture(yellowReads))
+                foreach (var line in _yellowLines.AddCapture(yellowReads, frame.CapturedAt))
                     await HandleConfirmedAsync(line, isYellow: true, ct);
             }
             catch (OperationCanceledException) { break; }
@@ -140,9 +140,10 @@ public sealed class ChatMonitor : IDisposable
         var text = line.Text;
         EventType? eventType = isYellow ? ClassifyYellow(text) : ClassifyRed(text);
 
-        // Agreed text first, then each capture's raw read on its own line for comparison.
+        // Agreed text first, then each capture's raw read on its own line for comparison,
+        // tagged with its capture time (matches the file name when Save captures is on).
         var debug = (eventType is null && !isYellow ? "filtered: " : "") + text
-                  + string.Concat(line.Reads.Select(r => "\n    read: " + r));
+                  + string.Concat(line.Reads.Select(r => $"\n    {r.CapturedAt:HH:mm:ss.fff}  {r.Text}"));
         OcrTextSampled?.Invoke(debug);
 
         if (eventType is null)

@@ -31,15 +31,17 @@ Yellow ≈ RGB(235,185,50); timestamps are grey ≈ RGB(200,193,188) — the sam
 as bright scenery, so grey cannot be keyed on colour alone.
 `TesseractOcrEngine` therefore: keys on the pass colour (red/yellow), finds text-line
 bands from that colour (rejecting narrow blobs: icons, window frames), and accepts grey
-ink only in the timestamp column left of each line. Page seg mode is SingleBlock.
-Reproduce offline: crop `screenshots/*.jpg` to the capture region and run the same
-steps with the `tesseract` CLI before changing thresholds.
+ink only in the timestamp column left of each line. Each line is OCR'd separately
+(PSM SingleLine). Reproduce offline: crop `screenshots/*.jpg` to the capture region
+and run the same steps with the `tesseract` CLI before changing thresholds.
 
-To see what Tesseract actually receives, create
-`%LOCALAPPDATA%\RobRunAlertRelay\ocr-debug\`. While it exists, each OCR pass writes
-`*-raw.bmp` (captured strip), `*-ocr.bmp` (preprocessed image) and `*.txt` (result);
-the newest 60 files are kept. Delete the folder to stop. Ask for these files before
-tuning thresholds — do not tune blind.
+To see what Tesseract actually receives: the **Save captures** toggle in the OCR Debug
+panel (`AppSettings.SaveOcrCaptures`, default off) writes to
+`%LOCALAPPDATA%\RobRunAlertRelay\ocr-captures\`: `{yyyyMMdd-HHmmss-fff}-{colour}.png`
+(captured strip), `.ocr.png` (preprocessed image), `.txt` (result). Saved only when the
+text read changes; newest 1000 captures kept. The time in the file name matches the
+per-read timestamps in OCR Debug. Ask for these files before tuning thresholds — do
+not tune blind.
 
 ---
 
@@ -137,7 +139,8 @@ OCR Debug is a user-facing diagnostic tool, not a developer log.
   Reads match a tracked line at ≥80% similarity (letters/digits); same text at a
   different HH:MM minute is a new event. Confirmed lines are remembered 10 min.
 - OCR Debug shows each confirmed line once, followed by every raw read on its own
-  `    read: …` line (the user wants these for comparison). No `duplicate:` entries.
+  line prefixed with its capture time (the user wants these for comparison). No
+  `duplicate:` entries.
 - Latency = 2–3 × `PollIntervalMs` (user setting, default 5 s).
 - Show: `filtered: <text>` when ClassifyRed returned null (timestamp missing)
 - Do not show: empty results, pixel counts, colour labels, internal state

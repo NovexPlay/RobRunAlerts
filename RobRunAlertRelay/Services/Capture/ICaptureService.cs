@@ -3,6 +3,9 @@ namespace RobRunAlertRelay.Services.Capture;
 /// <summary>Raw BGRA frame from the game window's chat region.</summary>
 public sealed record CapturedFrame(byte[] Data, int Width, int Height)
 {
+    /// <summary>Local time of capture; names saved capture files and tags OCR reads.</summary>
+    public DateTime CapturedAt { get; init; } = DateTime.Now;
+
     /// <summary>Returns a new frame containing only the given row range (inclusive), with padding.</summary>
     public CapturedFrame CropRows(int minY, int maxY)
     {
@@ -12,7 +15,7 @@ public sealed record CapturedFrame(byte[] Data, int Width, int Height)
         int stride = Width * 4;
         var cropped = new byte[stride * h];
         Buffer.BlockCopy(Data, top * stride, cropped, 0, stride * h);
-        return new CapturedFrame(cropped, Width, h);
+        return new CapturedFrame(cropped, Width, h) { CapturedAt = CapturedAt };
     }
 }
 

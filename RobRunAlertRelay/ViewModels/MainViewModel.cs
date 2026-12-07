@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RobRunAlertRelay.Models;
 using RobRunAlertRelay.Services.Discord;
 using RobRunAlertRelay.Services.Monitor;
+using RobRunAlertRelay.Services.Ocr;
 
 namespace RobRunAlertRelay.ViewModels;
 
@@ -123,6 +126,26 @@ public sealed partial class MainViewModel : ViewModelBase
 
     [RelayCommand]
     private void ClearOcrLog() => OcrDebugLog = string.Empty;
+
+    /// <summary>OCR Debug toggle — saved immediately, read by the OCR engine each pass.</summary>
+    public bool SaveOcrCaptures
+    {
+        get => _settings.SaveOcrCaptures;
+        set
+        {
+            if (_settings.SaveOcrCaptures == value) return;
+            _settings.SaveOcrCaptures = value;
+            _settings.Save();
+            OnPropertyChanged();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenCapturesFolder()
+    {
+        Directory.CreateDirectory(TesseractOcrEngine.CapturesDir);
+        Process.Start(new ProcessStartInfo(TesseractOcrEngine.CapturesDir) { UseShellExecute = true });
+    }
 
     private void OnOcrTextSampled(string text)
         => Application.Current.Dispatcher.Invoke(() =>

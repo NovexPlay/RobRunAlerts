@@ -32,6 +32,8 @@ public sealed class AppSettings
     // ── Capture ──────────────────────────────────────────────────────────────
     public int   PollIntervalMs       { get; set; } = 5000;
     public float OcrMinConfidence     { get; set; } = 0f;
+    // OCR Debug toggle: save each capture the OCR analyses (when its text changes).
+    public bool  SaveOcrCaptures      { get; set; } = false;
 
     // Chat region as fractions of the game window — calibrated from 4K screenshot.
     // Chat box sits in the bottom-left; top=0.69 starts just above the first chat line.

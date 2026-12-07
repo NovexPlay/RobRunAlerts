@@ -3,8 +3,11 @@ using RobRunAlertRelay.Services.Ocr;
 
 namespace RobRunAlertRelay.Services.Dedup;
 
+/// <summary>One raw OCR read of a line and when its capture was taken.</summary>
+public sealed record LineRead(string Text, float Confidence, DateTime CapturedAt);
+
 /// <summary>A chat line confirmed across captures, with every raw read that went into it.</summary>
-public sealed record ConfirmedLine(string Text, float Confidence, IReadOnlyList<string> Reads);
+public sealed record ConfirmedLine(string Text, float Confidence, IReadOnlyList<LineRead> Reads);
 
 /// <summary>
 /// Compares OCR reads of the same chat line across successive captures and only lets a
@@ -35,7 +38,7 @@ public sealed class LineConsensus
     private sealed class Track
     {
         public required LineKey Key;
-        public readonly List<OcrLine> Reads = new();
+        public readonly List<LineRead> Reads = new();
         public bool     Confirmed;
         public int      Missed;
         public DateTime LastSeenUtc;
@@ -44,7 +47,7 @@ public sealed class LineConsensus
     private readonly List<Track> _tracks = new();
 
     /// <summary>Feeds one capture's reads; returns lines confirmed by this capture.</summary>
-    public IReadOnlyList<ConfirmedLine> AddCapture(IReadOnlyList<OcrLine> reads)
+    public IReadOnlyList<ConfirmedLine> AddCapture(IReadOnlyList<OcrLine> reads, DateTime capturedAt)
     {
         var now       = DateTime.UtcNow;
         var matched   = new HashSet<Track>();
@@ -78,7 +81,7 @@ public sealed class LineConsensus
             best.LastSeenUtc = now;
 
             if (best.Confirmed) continue;
-            best.Reads.Add(read);
+            best.Reads.Add(new LineRead(read.Text, read.Confidence, capturedAt));
             if (TryConfirm(best, final: false) is { } c)
                 confirmed.Add(c);
         }
@@ -114,14 +117,14 @@ public sealed class LineConsensus
 
         t.Confirmed = true;
         t.Key       = LineKey.From(text);
-        return new ConfirmedLine(text, reads.Average(r => r.Confidence), reads.Select(r => r.Text).ToList());
+        return new ConfirmedLine(text, reads.Average(r => r.Confidence), reads.ToList());
     }
 
     /// <summary>
     /// Majority vote per character among the most common read length; with no two reads
     /// of the same length, the read closest to all the others.
     /// </summary>
-    private static string Vote(List<OcrLine> reads)
+    private static string Vote(List<LineRead> reads)
     {
         var group = reads.GroupBy(r => r.Text.Length)
             .OrderByDescending(g => g.Count())
