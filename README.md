@@ -22,13 +22,13 @@ Nothing else is sent. Each message is sent once.
 
 ## Install
 
-1. Download `RobRunAlarmRelay.exe` from the [latest release](../../releases/latest) and run it.
+1. Download `RobRunAlerts.exe` from the [latest release](../../releases/latest) and run it.
    If Windows says "Windows protected your PC", click **More info → Run anyway**.
 2. Follow the **Setup** page in the app to create a Discord bot and pick a channel.
 3. Click **Test Discord**, then play as normal with the app running and the chat visible.
 
 Needs Windows 10 or 11 (64-bit). Your settings and bot token are stored only on your PC
-(`%LOCALAPPDATA%\RobRunAlarmRelay`).
+(`%LOCALAPPDATA%\RobRunAlerts`).
 
 ## Feature requests and bugs
 
@@ -41,10 +41,10 @@ Releases** at the top of this page to be notified.
 
 ## Build from source
 
-Visual Studio 2022 with the .NET 8 SDK: open `RobRunAlarmRelay.sln` and run.
+Visual Studio 2022 with the .NET 8 SDK: open `RobRunAlerts.sln` and run.
 
 ```
-dotnet publish RobRunAlarmRelay -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish RobRunAlerts -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
 ## Disclaimer

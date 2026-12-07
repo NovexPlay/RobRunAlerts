@@ -1,0 +1,160 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RobRunAlerts.Models;
+using RobRunAlerts.Services.Discord;
+using RobRunAlerts.Services.Monitor;
+using RobRunAlerts.Services.Ocr;
+
+namespace RobRunAlerts.ViewModels;
+
+public sealed partial class MainViewModel : ViewModelBase
+{
+    private readonly AppSettings   _settings;
+    private readonly ChatMonitor   _monitor;
+    private readonly DiscordClient _discord;
+
+    public MainViewModel(AppSettings settings, ChatMonitor monitor, DiscordClient discord)
+    {
+        _settings = settings;
+        _monitor  = monitor;
+        _discord  = discord;
+
+        _monitor.DetectionRecorded += OnDetectionRecorded;
+        _monitor.StatusChanged     += OnStatusChanged;
+        _monitor.OcrTextSampled    += OnOcrTextSampled;
+        _monitor.GameWindowFound   += found =>
+            Application.Current.Dispatcher.Invoke(() => IsGameFound = found);
+
+        IsConfigured = settings.IsConfigured;
+    }
+
+    public AppSettings Settings => _settings;
+
+    [ObservableProperty] private bool   _isMonitoring;
+    [ObservableProperty] private bool   _isConfigured;
+    [ObservableProperty] private bool   _isTesting;
+    [ObservableProperty] private bool   _isGameFound;
+    [ObservableProperty] private string _statusText  = "Ready.";
+    [ObservableProperty] private string _ocrDebugLog = string.Empty;
+
+    public string CaptureStatusLabel => IsGameFound  ? "Game detected"  : "Game not found";
+    public string DiscordStatusLabel  => IsConfigured ? "Discord ready"  : "Not configured";
+    public string MonitoringHintText  => IsGameFound
+        ? "Waiting for an alert in the game chat…"
+        : "Start ROB RUN to begin monitoring.";
+
+    partial void OnIsGameFoundChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CaptureStatusLabel));
+        OnPropertyChanged(nameof(MonitoringHintText));
+    }
+
+    partial void OnIsConfiguredChanged(bool value) => OnPropertyChanged(nameof(DiscordStatusLabel));
+
+    public ObservableCollection<DetectionRecord> RecentDetections { get; } = [];
+    public bool HasNoDetections => RecentDetections.Count == 0;
+
+    public void StartMonitoring()
+    {
+        if (IsMonitoring) return;
+        _monitor.Start();
+        IsMonitoring = true;
+    }
+
+    public void RefreshConfigured()
+    {
+        IsConfigured = _settings.IsConfigured;
+        TestDiscordCommand.NotifyCanExecuteChanged();
+        if (IsConfigured && !IsMonitoring)
+            StartMonitoring();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanTestDiscord))]
+    private async Task TestDiscordAsync()
+    {
+        IsTesting  = true;
+        StatusText = "Sending test message…";
+
+        var sent   = new List<string>();
+        var failed = new List<string>();
+
+        await TrySend(_settings.AlertEnabled,    _settings.AlertChannelId,
+            "🔔 **Rob Run Alerts — Test**\nAlert channel is working ✓",    "Alert",    sent, failed);
+        await TrySend(_settings.ConflictEnabled, _settings.ConflictChannelId,
+            "🔔 **Rob Run Alerts — Test**\nConflict channel is working ✓", "Conflict", sent, failed);
+
+        StatusText = sent.Count > 0 && failed.Count == 0
+            ? $"Test sent to: {string.Join(", ", sent)} ✓"
+            : failed.Count > 0
+                ? $"Failed: {string.Join(", ", failed)}. Check token and channel IDs."
+                : "No channels enabled — configure in Settings.";
+
+        IsTesting = false;
+    }
+
+    private bool CanTestDiscord() => !IsTesting && !string.IsNullOrWhiteSpace(_settings.BotToken);
+
+    private async Task TrySend(bool enabled, string channelId, string message, string label,
+        List<string> sent, List<string> failed)
+    {
+        if (!enabled || string.IsNullOrWhiteSpace(channelId)) return;
+        try
+        {
+            await _discord.SendMessageAsync(channelId, message);
+            sent.Add(label);
+        }
+        catch
+        {
+            failed.Add(label);
+        }
+    }
+
+    private void OnDetectionRecorded(DetectionRecord record)
+    {
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            RecentDetections.Insert(0, record);
+            while (RecentDetections.Count > 100)
+                RecentDetections.RemoveAt(RecentDetections.Count - 1);
+            OnPropertyChanged(nameof(HasNoDetections));
+        });
+    }
+
+    [RelayCommand]
+    private void ClearOcrLog() => OcrDebugLog = string.Empty;
+
+    /// <summary>OCR Debug toggle — saved immediately, read by the OCR engine each pass.</summary>
+    public bool SaveOcrCaptures
+    {
+        get => _settings.SaveOcrCaptures;
+        set
+        {
+            if (_settings.SaveOcrCaptures == value) return;
+            _settings.SaveOcrCaptures = value;
+            _settings.Save();
+            OnPropertyChanged();
+        }
+    }
+
+    [RelayCommand]
+    private void OpenCapturesFolder()
+    {
+        Directory.CreateDirectory(TesseractOcrEngine.CapturesDir);
+        Process.Start(new ProcessStartInfo(TesseractOcrEngine.CapturesDir) { UseShellExecute = true });
+    }
+
+    private void OnOcrTextSampled(string text)
+        => Application.Current.Dispatcher.Invoke(() =>
+        {
+            OcrDebugLog = OcrDebugLog.Length == 0 ? text : text + "\n\n" + OcrDebugLog;
+            if (OcrDebugLog.Length > 20_000)
+                OcrDebugLog = OcrDebugLog[..15_000];
+        });
+
+    private void OnStatusChanged(string message)
+        => Application.Current.Dispatcher.Invoke(() => StatusText = message);
+}
