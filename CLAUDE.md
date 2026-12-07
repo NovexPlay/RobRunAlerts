@@ -10,7 +10,7 @@ GitHub: https://github.com/NovexPlay/RobRunAlerts
 Version: `<Version>` in the .csproj (0.1.0); release builds take it from the `v*` tag.
 `UpdateChecker` reads GitHub `releases/latest` at startup and daily, and shows
 "Update available" in the status bar (notify only, no auto-install).
-Donate link ("♥ Donate", status bar) uses `MainViewModel.DonateUrlValue`; hidden while empty.
+Donate link ("☕ Buy us a coffee", status bar) → https://ko-fi.com/novexplay (`MainViewModel.DonateUrlValue`; hidden if empty). Only place in the app, by the user's choice: no popups, no Discord-message footer.
 Credit link at the far right of the bottom status bar: "by novexplay.com" → https://novexplay.com
 
 ---

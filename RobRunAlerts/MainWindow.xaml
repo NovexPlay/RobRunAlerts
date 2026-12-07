@@ -927,7 +927,7 @@
                         <Hyperlink RequestNavigate="OpenLink" Foreground="#FF7EB6"
                                    TextDecorations="{x:Null}" Cursor="Hand"
                                    NavigateUri="{Binding DonateUrl, Mode=OneWay}"
-                                   ToolTip="Like the app? Support its development">♥ Donate</Hyperlink>
+                                   ToolTip="Rob Run Alerts is free. If it saves your base, support us on Ko-fi">☕ Buy us a coffee</Hyperlink>
                     </TextBlock>
                     <!-- Shown only when GitHub has a newer release; opens the release page -->
                     <TextBlock DockPanel.Dock="Right" FontSize="10.5" Margin="16,0,0,0"

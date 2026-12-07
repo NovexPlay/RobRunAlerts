@@ -53,6 +53,11 @@ Open `RobRunAlerts.sln` in Visual Studio 2022 (with .NET 8) and press run. Relea
 built by GitHub Actions whenever a version tag like `v1.0.0` is pushed. See
 [release.yml](.github/workflows/release.yml).
 
+## Support us
+
+Rob Run Alerts is free. If it's saved your base, you can
+[buy us a coffee on Ko-fi](https://ko-fi.com/novexplay). It helps us keep it updated.
+
 ## The small print
 
 This is a fan-made tool. It isn't made by, affiliated with or endorsed by Kefir or ROB RUN.

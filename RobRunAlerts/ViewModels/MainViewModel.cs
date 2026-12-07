@@ -39,10 +39,10 @@ public sealed partial class MainViewModel : ViewModelBase
     public string VersionText => $"v{UpdateChecker.Current}";
 
     /// <summary>
-    /// Donation page shown as "♥ Donate" in the status bar (e.g. "https://ko-fi.com/novexplay").
+    /// Donation page shown as "☕ Buy us a coffee" in the status bar.
     /// Empty = link hidden.
     /// </summary>
-    public const string DonateUrlValue = "";
+    public const string DonateUrlValue = "https://ko-fi.com/novexplay";
     public string DonateUrl    => DonateUrlValue;
     public bool   HasDonateUrl => DonateUrlValue.Length > 0;
 
