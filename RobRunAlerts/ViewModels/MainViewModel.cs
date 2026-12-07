@@ -8,6 +8,7 @@ using RobRunAlerts.Models;
 using RobRunAlerts.Services.Discord;
 using RobRunAlerts.Services.Monitor;
 using RobRunAlerts.Services.Ocr;
+using RobRunAlerts.Services.Update;
 
 namespace RobRunAlerts.ViewModels;
 
@@ -30,6 +31,31 @@ public sealed partial class MainViewModel : ViewModelBase
             Application.Current.Dispatcher.Invoke(() => IsGameFound = found);
 
         IsConfigured = settings.IsConfigured;
+        _ = CheckForUpdatesLoopAsync();
+    }
+
+    // ── Version / updates ────────────────────────────────────────────────────
+
+    public string VersionText => $"v{UpdateChecker.Current}";
+
+    [ObservableProperty] private bool   _isUpdateAvailable;
+    [ObservableProperty] private string _updateText = string.Empty;
+    [ObservableProperty] private string _updateUrl  = "https://github.com/NovexPlay/RobRunAlerts/releases";
+
+    /// <summary>Checks GitHub Releases at startup, then once a day while the app runs.</summary>
+    private async Task CheckForUpdatesLoopAsync()
+    {
+        while (true)
+        {
+            if (await UpdateChecker.CheckAsync() is { } update)
+            {
+                UpdateText        = $"Update available: {update.Tag}";
+                UpdateUrl         = update.Url;
+                IsUpdateAvailable = true;
+                return;
+            }
+            await Task.Delay(TimeSpan.FromHours(24));
+        }
     }
 
     public AppSettings Settings => _settings;

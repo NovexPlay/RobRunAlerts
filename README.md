@@ -37,15 +37,17 @@ Open an [issue](../../issues/new) and say what you'd like added or what went wro
 For a missed or wrong alert, turn on **OCR Debug → Save captures**, and attach the files
 from **Open folder** for that time.
 
-Updates are published on the [releases page](../../releases). Click **Watch → Custom →
-Releases** at the top of this page to be notified.
+Updates are published on the [releases page](../../releases). The app checks for a new
+release when it starts (and daily while running) and shows **Update available** in the
+bottom bar; click it to download. Your version number is shown at the bottom right.
 
 ## Build from source
 
 Visual Studio 2022 with the .NET 8 SDK: open `RobRunAlerts.sln` and run.
 
-Releases are built by GitHub Actions: push a tag such as `v1.0.0` and the
-[workflow](.github/workflows/release.yml) builds the zip and publishes the release.
+Releases are built by GitHub Actions: set `<Version>` in `RobRunAlerts/RobRunAlerts.csproj`,
+then push a matching tag such as `v1.0.0`. The [workflow](.github/workflows/release.yml)
+builds the zip (versioned from the tag) and publishes the release.
 
 ## Disclaimer
 

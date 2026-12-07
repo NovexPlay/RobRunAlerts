@@ -8,6 +8,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>RobRunAlerts</AssemblyName>
     <Product>Rob Run Alerts</Product>
+    <!-- Bump for each release; the release workflow overrides it from the v* tag. -->
+    <Version>0.1.0</Version>
     <Company>novexplay.com</Company>
     <Authors>novexplay.com</Authors>
     <Copyright>© 2026 novexplay.com</Copyright>

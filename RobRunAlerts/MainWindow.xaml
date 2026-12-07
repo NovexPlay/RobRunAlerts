@@ -913,11 +913,21 @@
                     <!-- Credit, far right: opens novexplay.com in the browser -->
                     <TextBlock DockPanel.Dock="Right" FontSize="10.5" Foreground="#484F58"
                                Margin="16,0,0,0" VerticalAlignment="Center">
-                        <Run Text="by"/>
+                        <Run Text="{Binding VersionText, Mode=OneWay}"/>
+                        <Run Text=" · by"/>
                         <Hyperlink RequestNavigate="OpenLink" Foreground="#00E584"
                                    TextDecorations="{x:Null}" Cursor="Hand"
                                    NavigateUri="https://novexplay.com"
                                    ToolTip="Open novexplay.com in your browser">novexplay.com</Hyperlink>
+                    </TextBlock>
+                    <!-- Shown only when GitHub has a newer release; opens the release page -->
+                    <TextBlock DockPanel.Dock="Right" FontSize="10.5" Margin="16,0,0,0"
+                               VerticalAlignment="Center"
+                               Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolVis}}">
+                        <Hyperlink RequestNavigate="OpenLink" Foreground="#F9C642"
+                                   TextDecorations="{x:Null}" Cursor="Hand"
+                                   NavigateUri="{Binding UpdateUrl}"
+                                   ToolTip="Open the download page in your browser"><Run Text="{Binding UpdateText, Mode=OneWay}"/></Hyperlink>
                     </TextBlock>
                     <TextBlock Text="{Binding StatusText}" FontSize="10.5" Foreground="#484F58"
                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
