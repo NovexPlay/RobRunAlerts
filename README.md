@@ -7,7 +7,7 @@ It's free and open source, made by [novexplay.com](https://novexplay.com).
 
 ## How it works
 
-It reads the game chat and posts raid messages to the Discord channel you pick. That's it.
+It reads the game chat and posts raid messages to the Discord channel you pick.
 
 It only reads what's on your screen (it takes a screenshot of the chat and turns it into
 text), so it stays within Kefir's terms and conditions.
@@ -21,7 +21,7 @@ Keep in mind:
 
 ## Getting started
 
-You'll need Windows 10 or 11 and a Discord server where you can add a bot.
+You'll need a Discord server where you can add a bot.
 
 1. Grab the zip from the [latest release](../../releases/latest), unzip it somewhere like
    your Documents folder and run `RobRunAlerts.exe`. Windows might warn you that it's from
@@ -54,8 +54,7 @@ built by GitHub Actions whenever a version tag like `v1.0.0` is pushed. See
 
 ## Support us
 
-Rob Run Alerts is free. If it's saved your base, you can
-[buy us a coffee on Ko-fi](https://ko-fi.com/novexplay). It helps us keep it updated.
+[Buy us a coffee](https://ko-fi.com/novexplay)
 
 ## The small print
 
