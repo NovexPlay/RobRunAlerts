@@ -83,12 +83,12 @@ public sealed class ChatMonitor : IDisposable
                 if (colours.HasRed)
                     await ProcessColourAsync(
                         frame.CropRows(colours.RedMinY, colours.RedMaxY),
-                        isYellow: false, ct);
+                        isYellow: false, colours.RedCount, ct);
 
                 if (colours.HasYellow)
                     await ProcessColourAsync(
                         frame.CropRows(colours.YellowMinY, colours.YellowMaxY),
-                        isYellow: true, ct);
+                        isYellow: true, colours.YellowCount, ct);
             }
             catch (OperationCanceledException) { break; }
             catch (Exception ex)
@@ -137,19 +137,20 @@ public sealed class ChatMonitor : IDisposable
         DetectionRecorded?.Invoke(DetectionRecord.FromEvent(ev, label, success));
     }
 
-    private async Task ProcessColourAsync(CapturedFrame strip, bool isYellow, CancellationToken ct)
+    private async Task ProcessColourAsync(CapturedFrame strip, bool isYellow, int pixelCount, CancellationToken ct)
     {
         var ocr  = await _ocr.RecogniseAsync(strip, ct);
         var text = ocr.Text?.Trim() ?? string.Empty;
+        var col  = isYellow ? "Y" : "R";
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            OcrTextSampled?.Invoke("(no text)");
+            OcrTextSampled?.Invoke($"({col} {pixelCount}px — no text)");
             return;
         }
         if (text.Length < 10)
         {
-            OcrTextSampled?.Invoke(text);
+            OcrTextSampled?.Invoke($"({col} {pixelCount}px — short) {text}");
             return;
         }
 

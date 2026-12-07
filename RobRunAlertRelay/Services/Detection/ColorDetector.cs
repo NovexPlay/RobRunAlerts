@@ -4,11 +4,11 @@ namespace RobRunAlertRelay.Services.Detection;
 
 public static class ColorDetector
 {
-    private const int MinPixels = 8;
+    private const int MinPixels = 200;
 
     public readonly record struct ColorScan(
-        bool HasRed,    int RedMinY,    int RedMaxY,
-        bool HasYellow, int YellowMinY, int YellowMaxY);
+        bool HasRed,    int RedMinY,    int RedMaxY,    int RedCount,
+        bool HasYellow, int YellowMinY, int YellowMaxY, int YellowCount);
 
     public static ColorScan Scan(CapturedFrame frame)
     {
@@ -43,7 +43,7 @@ public static class ColorDetector
         }
 
         return new ColorScan(
-            redCount    >= MinPixels, redMinY == int.MaxValue ? 0 : redMinY, redMaxY,
-            yellowCount >= MinPixels, yelMinY == int.MaxValue ? 0 : yelMinY, yelMaxY);
+            redCount    >= MinPixels, redMinY == int.MaxValue ? 0 : redMinY, redMaxY,    redCount,
+            yellowCount >= MinPixels, yelMinY == int.MaxValue ? 0 : yelMinY, yelMaxY, yellowCount);
     }
 }
