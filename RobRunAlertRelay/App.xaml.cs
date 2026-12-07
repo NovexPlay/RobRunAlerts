@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using Hardcodet.Wpf.TaskbarNotification;
 using RobRunAlertRelay.Models;
@@ -19,6 +20,18 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // On first launch, eng.traineddata won't exist — download it before starting OCR.
+        var tessDataFile = Path.Combine(AppContext.BaseDirectory, "tessdata", "eng.traineddata");
+        if (!File.Exists(tessDataFile))
+        {
+            var dlg = new TessDataDownloadWindow();
+            if (dlg.ShowDialog() != true)
+            {
+                Shutdown();
+                return;
+            }
+        }
 
         var settings = AppSettings.Load();
         _discord = new DiscordClient(settings);

@@ -7,20 +7,23 @@ Solution: `RobRunAlertRelay.sln`
 
 ---
 
-## Tesseract setup (one-time, on the Windows build machine)
+## Tesseract setup
 
-OCR now uses Tesseract instead of Windows OCR. The NuGet package includes the
-native DLLs. The language data file must be downloaded separately:
+OCR uses Tesseract. The NuGet package includes the native x64 DLLs automatically.
 
+**End users:** `eng.traineddata` is downloaded automatically on first launch via
+`TessDataDownloadWindow`. No manual step required.
+
+**Developers (first build on a new machine):** either run the app once to trigger
+the auto-download, or download manually from the repo root:
 ```powershell
-# Run once from the repo root on the Windows machine
+New-Item -ItemType Directory -Force -Path "RobRunAlertRelay\tessdata"
 Invoke-WebRequest `
   -Uri "https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata" `
   -OutFile "RobRunAlertRelay\tessdata\eng.traineddata"
 ```
 
-The file is ~94 MB and is gitignored. Without it the app will throw on startup
-with a message naming the expected path.
+The file (~94 MB) is gitignored. Source: `tessdata_best` for maximum accuracy.
 
 ---
 
