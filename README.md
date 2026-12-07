@@ -1,24 +1,23 @@
 # Rob Run Alerts
 
-Getting raided in ROB RUN while you're away from the screen is the worst. Rob Run Alerts
-watches your game chat and posts raid alarms to your Discord server, so you or your crew
-can get back in and do something about it.
+Rob Run Alerts watches the ROB RUN game chat and posts raid alarms to your Discord
+server, so you get notified when you're AFK.
 
 It's free and open source, made by [novexplay.com](https://novexplay.com).
 
 ## How it works
 
-You run it on the same PC you play ROB RUN on. Every few seconds it takes a screenshot of
-the chat box, turns that into text, and if a line looks like an alarm it sends it to your
-Discord channel through your own bot.
+It reads the game chat and posts raid messages to the Discord channel you pick. That's it.
 
-That's all it does. It doesn't read the game's memory or files, doesn't change anything in
-the game and never presses keys for you. It only looks at what's already on your screen,
-so it stays within Kefir's terms and conditions.
+It only reads what's on your screen (it takes a screenshot of the chat and turns it into
+text), so it stays within Kefir's terms and conditions.
 
-Right now it forwards any red system message and anything with "raid" in it (raid, raided,
-raiding and so on). We're still collecting the exact wording of the different alarms, so
-expect this to get smarter in future updates.
+Keep in mind:
+
+- **You need a security alarm installed on your buildings.** The tool can only pass on
+  alarms the game shows in chat.
+- **Your PC has to stay on with ROB RUN running** while you're away, and it's up to you
+  to keep your account from being logged out.
 
 ## Getting started
 
