@@ -29,6 +29,8 @@ public sealed partial class MainViewModel : ViewModelBase
         IsConfigured = settings.IsConfigured;
     }
 
+    public AppSettings Settings => _settings;
+
     [ObservableProperty] private bool   _isMonitoring;
     [ObservableProperty] private bool   _isConfigured;
     [ObservableProperty] private bool   _isTesting;
@@ -45,15 +47,10 @@ public sealed partial class MainViewModel : ViewModelBase
         IsMonitoring = true;
     }
 
-    [RelayCommand]
-    private void OpenSettings()
+    public void RefreshConfigured()
     {
-        var win = new SettingsWindow(_settings);
-        win.ShowDialog();
         IsConfigured = _settings.IsConfigured;
         TestDiscordCommand.NotifyCanExecuteChanged();
-
-        // If settings were just completed, auto-start
         if (IsConfigured && !IsMonitoring)
             StartMonitoring();
     }

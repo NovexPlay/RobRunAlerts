@@ -38,7 +38,6 @@ public partial class App : Application
 
         window.Show();
 
-        // Auto-start if already configured
         if (settings.IsConfigured)
             vm.StartMonitoring();
     }
