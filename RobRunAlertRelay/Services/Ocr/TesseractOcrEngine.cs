@@ -63,8 +63,22 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
                 using var pix  = Pix.LoadFromMemory(bmp);
                 using var page = _engine.Process(pix, PageSegMode.SingleLine);
                 var text = CleanLine(page.GetText());
-                if (text.Length > 0)
-                    lines.Add(new OcrLine(text, page.GetMeanConfidence()));
+                if (text.Length == 0) continue;
+                float conf = page.GetMeanConfidence();
+
+                // The game wraps long messages: the continuation line has no timestamp.
+                // Join it onto the timestamped message above. "<Name> Chat" notices also
+                // have no timestamp, so they are never joined.
+                if (lines.Count > 0
+                    && !LeadingTimestamp().IsMatch(text)
+                    && !text.EndsWith("Chat", StringComparison.Ordinal)
+                    && LeadingTimestamp().IsMatch(lines[^1].Text))
+                {
+                    var prev = lines[^1];
+                    lines[^1] = new OcrLine(prev.Text + " " + text, Math.Min(prev.Confidence, conf));
+                    continue;
+                }
+                lines.Add(new OcrLine(text, conf));
             }
 
             var result = new OcrResult(lines);
@@ -269,6 +283,9 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
 
     [GeneratedRegex(@"(?m)^(\d{2})[^\d:\w]{1,3}(\d{2})\b")]
     private static partial Regex TimestampSeparator();
+
+    [GeneratedRegex(@"^\d{1,2}:\d{2}\b")]
+    private static partial Regex LeadingTimestamp();
 
     // One or more whitespace-separated single characters at the end of the line.
     [GeneratedRegex(@"(\s+\S)+$")]

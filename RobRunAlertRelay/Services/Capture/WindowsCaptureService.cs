@@ -30,47 +30,64 @@ public sealed class WindowsCaptureService : ICaptureService
         int winH = rect.Bottom - rect.Top;
         if (winW <= 0 || winH <= 0) return null;
 
+        // Chat region percentages are of the client area (the game picture). In windowed
+        // mode the outer window also has a title bar and borders, which would shift the
+        // crop; in fullscreen/borderless the two are identical.
+        if (!GetClientRect(hwnd, out RECT client)) return null;
+        var origin = new POINT();
+        if (!ClientToScreen(hwnd, ref origin)) return null;
+        int cliW = client.Right  - client.Left;
+        int cliH = client.Bottom - client.Top;
+        if (cliW <= 0 || cliH <= 0) return null; // minimised
+
         // Apply percentage-based chat crop — scales to any resolution
-        int cropX = (int)(winW * s.ChatLeft);
-        int cropY = (int)(winH * s.ChatTop);
-        int cropW = (int)(winW * s.ChatWidth);
-        int cropH = (int)(winH * s.ChatHeight);
+        int cropX = (origin.X - rect.Left) + (int)(cliW * s.ChatLeft);
+        int cropY = (origin.Y - rect.Top)  + (int)(cliH * s.ChatTop);
+        int cropW = (int)(cliW * s.ChatWidth);
+        int cropH = (int)(cliH * s.ChatHeight);
         cropW = Math.Max(1, Math.Min(cropW, winW - cropX));
         cropH = Math.Max(1, Math.Min(cropH, winH - cropY));
 
-        IntPtr screenDC = GetDC(IntPtr.Zero);
-        IntPtr memDC    = CreateCompatibleDC(screenDC);
-        IntPtr hBitmap  = CreateCompatibleBitmap(screenDC, winW, winH);
-        IntPtr old      = SelectObject(memDC, hBitmap);
+        // GDI handles are released in finally: a capture that throws part-way must not
+        // leak them (a process is limited to ~10,000 and capture fails once they run out).
+        IntPtr screenDC = IntPtr.Zero, memDC = IntPtr.Zero, hBitmap = IntPtr.Zero, old = IntPtr.Zero;
+        IntPtr cropDC = IntPtr.Zero, cropBitmap = IntPtr.Zero, oldCrop = IntPtr.Zero;
+        try
+        {
+            screenDC = GetDC(IntPtr.Zero);
+            memDC    = CreateCompatibleDC(screenDC);
+            hBitmap  = CreateCompatibleBitmap(screenDC, winW, winH);
+            old      = SelectObject(memDC, hBitmap);
 
-        PrintWindow(hwnd, memDC, 0x2); // PW_RENDERFULLCONTENT
+            PrintWindow(hwnd, memDC, 0x2); // PW_RENDERFULLCONTENT
 
-        // Create a second DC/bitmap just for the cropped region
-        IntPtr cropDC     = CreateCompatibleDC(screenDC);
-        IntPtr cropBitmap = CreateCompatibleBitmap(screenDC, cropW, cropH);
-        IntPtr oldCrop    = SelectObject(cropDC, cropBitmap);
-        BitBlt(cropDC, 0, 0, cropW, cropH, memDC, cropX, cropY, 0x00CC0020); // SRCCOPY
+            // Second DC/bitmap just for the cropped region
+            cropDC     = CreateCompatibleDC(screenDC);
+            cropBitmap = CreateCompatibleBitmap(screenDC, cropW, cropH);
+            oldCrop    = SelectObject(cropDC, cropBitmap);
+            BitBlt(cropDC, 0, 0, cropW, cropH, memDC, cropX, cropY, 0x00CC0020); // SRCCOPY
 
-        var info = new BITMAPINFO();
-        info.bmiHeader.biSize        = Marshal.SizeOf<BITMAPINFOHEADER>();
-        info.bmiHeader.biWidth       = cropW;
-        info.bmiHeader.biHeight      = -cropH; // top-down
-        info.bmiHeader.biPlanes      = 1;
-        info.bmiHeader.biBitCount    = 32;
-        info.bmiHeader.biCompression = 0;
+            var info = new BITMAPINFO();
+            info.bmiHeader.biSize        = Marshal.SizeOf<BITMAPINFOHEADER>();
+            info.bmiHeader.biWidth       = cropW;
+            info.bmiHeader.biHeight      = -cropH; // top-down
+            info.bmiHeader.biPlanes      = 1;
+            info.bmiHeader.biBitCount    = 32;
+            info.bmiHeader.biCompression = 0;
 
-        var pixels = new byte[cropW * cropH * 4];
-        GetDIBits(cropDC, cropBitmap, 0, (uint)cropH, pixels, ref info, 0);
+            var pixels = new byte[cropW * cropH * 4];
+            GetDIBits(cropDC, cropBitmap, 0, (uint)cropH, pixels, ref info, 0);
 
-        SelectObject(cropDC,  oldCrop);
-        SelectObject(memDC,   old);
-        DeleteObject(cropBitmap);
-        DeleteDC(cropDC);
-        DeleteObject(hBitmap);
-        DeleteDC(memDC);
-        ReleaseDC(IntPtr.Zero, screenDC);
-
-        return new CapturedFrame(pixels, cropW, cropH);
+            return new CapturedFrame(pixels, cropW, cropH);
+        }
+        finally
+        {
+            if (cropDC != IntPtr.Zero)     { if (oldCrop != IntPtr.Zero) SelectObject(cropDC, oldCrop); DeleteDC(cropDC); }
+            if (cropBitmap != IntPtr.Zero) DeleteObject(cropBitmap);
+            if (memDC != IntPtr.Zero)      { if (old != IntPtr.Zero) SelectObject(memDC, old); DeleteDC(memDC); }
+            if (hBitmap != IntPtr.Zero)    DeleteObject(hBitmap);
+            if (screenDC != IntPtr.Zero)   ReleaseDC(IntPtr.Zero, screenDC);
+        }
     }
 
     public void Dispose() { }
@@ -82,6 +99,12 @@ public sealed class WindowsCaptureService : ICaptureService
 
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll")]
+    private static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
 
     [DllImport("user32.dll")]
     private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdcBlt, uint nFlags);
@@ -119,6 +142,9 @@ public sealed class WindowsCaptureService : ICaptureService
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X, Y; }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct BITMAPINFOHEADER
