@@ -40,9 +40,14 @@ public partial class MainWindow : Window
         switch (NavList.SelectedIndex)
         {
             case 0: DetectionsPanel.Visibility = Visibility.Visible; break;
-            case 1: SettingsPanel.Visibility   = Visibility.Visible; break;
-            case 2: SetupPanel.Visibility      = Visibility.Visible; break;
-            case 3: OcrPanel.Visibility        = Visibility.Visible; break;
+            case 1:
+                SettingsPanel.Visibility = Visibility.Visible;
+                // Auto-load servers if token is set and dropdowns are empty
+                if (!string.IsNullOrWhiteSpace(BotTokenBox.Password) && GuildBox.ItemsSource is null)
+                    LoadServers_Click(this, new RoutedEventArgs());
+                break;
+            case 2: SetupPanel.Visibility = Visibility.Visible; break;
+            case 3: OcrPanel.Visibility   = Visibility.Visible; break;
         }
     }
 
