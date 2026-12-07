@@ -1,0 +1,132 @@
+# ROB RUN Alert Relay — Claude Working Notes
+
+## Project summary
+Standalone Windows WPF .NET 8 tray app. Captures ROB RUN game chat via GDI OCR,
+detects alerts by pixel colour, posts to Discord. No server or login.
+Solution: `RobRunAlertRelay.sln`
+
+---
+
+## Before making any change
+
+**Read the relevant file first.** Do not edit from memory or from a prior-session summary.
+Summaries lose exact strings, indentation, and resource key names — edits made without
+reading the current file will conflict or corrupt the XAML.
+
+**After every push, verify it succeeded.** The remote can have commits that require a
+rebase. Always check the push exit code; if rejected, `git pull --rebase && git push`.
+
+**Settings persist across rebuilds.** `%LOCALAPPDATA%\RobRunAlertRelay\settings.json`
+stores all AppSettings values including capture region. Changing defaults in code has no
+effect for users who already have a settings file. Use a migration block in
+`AppSettings.Load()` keyed on the old value, as already done for the capture region.
+
+---
+
+## WPF — rules that caused bugs this session
+
+### ARGB colour format
+WPF uses `#AARRGGBB` (alpha first). CSS uses `#RRGGBBAA` (alpha last).
+Writing `#00E58412` in WPF means alpha=0x00 (fully transparent), not alpha=0x12.
+Every semi-transparent colour must have the alpha byte **first**.
+
+Correct: `#1200E584` (alpha=0x12, colour=#00E584)
+Wrong:   `#00E58412` (alpha=0x00, invisible)
+
+### ScrollBar is not styled by styling ScrollViewer
+When dark-theming a WPF window, `ScrollViewer` does not propagate theme to its
+child `ScrollBar`. An explicit `Style TargetType="ScrollBar"` with a custom
+`ControlTemplate` must be added to `Window.Resources` to replace system chrome.
+This applies to: `ScrollViewer`, `ListBox`, `ListView`, `TextBox` (multi-line),
+`ComboBox` dropdown — all use `ScrollBar` internally.
+
+### SystemColors bleed-through
+Even with a fully custom `ListBoxItem` ControlTemplate, Windows system selection
+colours (yellow/gold highlight) can bleed through if semi-transparent backgrounds
+resolve to transparent (see ARGB bug above). Always add these to `Window.Resources`:
+```xml
+<SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#1C2333"/>
+<SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#E6EDF3"/>
+<SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#161B22"/>
+<SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#8B949E"/>
+```
+
+### C# record ToString() in ComboBox
+A custom `ComboBox` ControlTemplate that uses `ContentPresenter` bound to
+`SelectionBoxItem` calls `ToString()` on the selected item for the header display —
+`DisplayMemberPath` is ignored. Any record used as a ComboBox item must override
+`ToString()` explicitly if the default `TypeName { Prop = ... }` output is unwanted.
+
+### UI copy must stay in sync with behaviour
+When a UI feature is removed (e.g. a Save button replaced by auto-save), audit
+all instructional text in the Setup panel and elsewhere for stale references.
+
+---
+
+## Colour detection — rules and calibration
+
+### Capture region
+Chat box is in the **bottom-left** of the game window.
+Calibrated values (4K, ROB RUN as of 2026-12):
+```
+ChatLeft   = 0.00   ChatTop    = 0.69
+ChatWidth  = 0.25   ChatHeight = 0.20
+```
+If the region needs recalibrating: **ask for a screenshot first**. Do not guess.
+The old value `top=0.38` was capturing the minimap, not the chat.
+
+### MinPixels threshold
+`ColorDetector.MinPixels` is currently **200**.
+Real game chat text at 4K produces hundreds–thousands of coloured pixels per line.
+Small UI elements (icons, minimap, gauges) produce fewer than 50. 8 was too low.
+If false positives return, raise further. If real messages are missed, lower.
+
+### Both colours need classifiers
+`ClassifyRed()` and `ClassifyYellow()` both exist and both return `null` for
+unrecognised patterns. `null` means: log to OCR Debug, do not send to Discord.
+**Never assign an `EventType` unconditionally from raw pixel detection.**
+Before this was fixed, every red-pixel OCR result was sent to Discord as an Alert,
+including game environment signs, garbled noise, and the user's own chat messages.
+
+---
+
+## OCR Debug — what to show
+
+OCR Debug is a user-facing diagnostic tool, not a developer log.
+- Show: actual text the OCR engine returned (≥10 chars)
+- Show: `duplicate: <text>` when dedup suppressed a repeat
+- Show: `filtered: <text>` when ClassifyRed returned null (timestamp missing)
+- Do not show: empty results, pixel counts, colour labels, internal state
+- Logging diagnostic noise (e.g. `(no text)`, `(Y 14876px)`) requires user to ask
+  for cleanup. Think before adding debug entries that will appear in production.
+
+---
+
+## Lessons from this session
+
+1. **Verify push, not just commit.** Two separate occasions where code was committed
+   but not pushed, causing the user to rebuild against old code.
+
+2. **Ask for a screenshot before guessing capture coordinates.** The capture region
+   was wrong for the entire session. One screenshot at the start would have shown
+   the chat is at bottom=70%, not top=38%.
+
+3. **Don't add diagnostic noise to production output without a plan to remove it.**
+   Adding `(no text)` and pixel-count entries to OCR Debug solved a diagnosis
+   question but created a new problem the user had to report.
+
+4. **When an existing classifier pattern exists, apply it consistently.**
+   `ClassifyYellow()` already existed and returned `null` for unknowns.
+   `ClassifyRed()` should have been written at the same time — instead everything
+   red was relayed unconditionally, causing false Discord alerts.
+
+5. **WPF colour format is #AARRGGBB.** This tripped up 12 colour values in a single
+   session. Check every semi-transparent colour before committing XAML.
+
+6. **ScrollBar must be styled explicitly.** It is easy to miss because you never
+   write a `<ScrollBar>` in layout — it appears as a child inside ScrollViewer.
+   After any dark-theme XAML rewrite, grep for `ScrollViewer` and confirm a
+   matching `ScrollBar` style exists in resources.
+
+7. **Settings are persistent.** Code-default changes are invisible to users with an
+   existing settings file. Always pair a default change with a migration check.
