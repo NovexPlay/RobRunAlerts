@@ -101,10 +101,13 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         foreach (var line in lines)
         {
             int tsLeft = Math.Max(0, line.Left - TimestampSpan * line.Height);
+            // Coloured ink only across the text itself (+ half a line-height for the last
+            // glyph's edge): tile edges and scenery further right read as trailing junk.
+            int textEnd = Math.Min(w, line.Right + line.Height / 2 + 1);
             for (int y = line.Top; y <= line.Bottom; y++)
             {
                 int row = y * w;
-                Buffer.BlockCopy(key, row, ink, row, w);
+                Buffer.BlockCopy(key, row + line.Left, ink, row + line.Left, textEnd - line.Left);
                 for (int x = tsLeft; x < line.Left; x++)
                     ink[row + x] = Math.Max(ink[row + x], white[row + x]);
             }
@@ -161,25 +164,37 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     // Grey timestamp ink is accepted up to this many line-heights left of the coloured text.
     private const int TimestampSpan = 6;
 
-    private readonly record struct TextLine(int Top, int Bottom, int Left, int Height);
+    private readonly record struct TextLine(int Top, int Bottom, int Left, int Right, int Height);
 
     /// <summary>
-    /// Finds horizontal bands of coloured text. A band must be at least 8 px tall, must
+    /// Finds horizontal bands of coloured text. Only "stroke" pixels count: strong colour
+    /// in a horizontal run of ≥ 3 px. Thin diagonal scenery edges (floor tiles, with
+    /// chromatic aberration) give 1–2 px runs; without this filter one crossing the gap
+    /// between two chat lines merged them into a single band that OCR'd as garbage.
+    /// A row is text if it has ≥ 6 stroke pixels. A band must be at least 8 px tall, must
     /// not touch the strip edge (a half-visible line OCRs as junk), and its widest run of
     /// coloured columns must be ≥ 3× its height — this rejects icons and scenery such as
     /// a beige window frame or the HUD crown, which are narrow for their height.
     /// </summary>
     private static List<TextLine> FindLines(byte[] key, int w, int h)
     {
-        const int strong = 128, rowGap = 2, pad = 3;
+        const int strong = 128, minRun = 3, minRowPixels = 6, rowGap = 2, pad = 3;
 
+        var stroke = new bool[w * h];
         var rowHas = new bool[h];
         for (int y = 0; y < h; y++)
         {
-            int n = 0;
-            for (int x = 0, p = y * w; x < w && n < 2; x++, p++)
-                if (key[p] >= strong) n++;
-            rowHas[y] = n >= 2;
+            int n = 0, row = y * w;
+            for (int x = 0; x < w; )
+            {
+                if (key[row + x] < strong) { x++; continue; }
+                int start = x;
+                while (x < w && key[row + x] >= strong) x++;
+                if (x - start < minRun) continue;
+                n += x - start;
+                for (int i = start; i < x; i++) stroke[row + i] = true;
+            }
+            rowHas[y] = n >= minRowPixels;
         }
 
         var lines = new List<TextLine>();
@@ -202,7 +217,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
             {
                 bool colHas = false;
                 for (int yy = s; yy <= e && !colHas; yy++)
-                    colHas = key[yy * w + x] >= strong;
+                    colHas = stroke[yy * w + x];
                 if (!colHas) continue;
 
                 if (curL < 0 || x - prev > bh) curL = x;
@@ -211,7 +226,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
             }
             if (bestL < 0 || bestR - bestL < 3 * bh) continue;
 
-            lines.Add(new TextLine(Math.Max(0, s - pad), Math.Min(h - 1, e + pad), bestL, bh));
+            lines.Add(new TextLine(Math.Max(0, s - pad), Math.Min(h - 1, e + pad), bestL, bestR, bh));
         }
         return lines;
     }

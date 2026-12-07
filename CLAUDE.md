@@ -107,11 +107,20 @@ all instructional text in the Setup panel and elsewhere for stale references.
 Chat box is in the **bottom-left** of the game window.
 Calibrated values (4K, ROB RUN as of 2026-12):
 ```
-ChatLeft   = 0.00   ChatTop    = 0.69
-ChatWidth  = 0.25   ChatHeight = 0.20
+ChatLeft   = 0.0156 ChatTop    = 0.69
+ChatWidth  = 0.2344 ChatHeight = 0.152
 ```
+Left starts just before the timestamps; bottom stops above the chat's enter-key
+button. Previous region (0, 0.69, 0.25, 0.20) is migrated in `AppSettings.Load()`.
 If the region needs recalibrating: **ask for a screenshot first**. Do not guess.
 The old value `top=0.38` was capturing the minimap, not the chat.
+
+### Line finding (floor tiles)
+Thin diagonal scenery edges (e.g. floor tiles, with chromatic aberration) pass the
+yellow key. `FindLines` only counts "stroke" pixels (horizontal run ≥ 3 px, ≥ 6 per
+row) — otherwise one edge crossing the gap between lines merges two lines into one
+band. Coloured ink is clipped to the text's own extent. Regression captures live in
+`screenshots/*-yellow.png` (exact engine input); all 18 lines must read exactly.
 
 ### MinPixels threshold
 `ColorDetector.MinPixels` is currently **50**.

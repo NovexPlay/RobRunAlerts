@@ -35,12 +35,14 @@ public sealed class AppSettings
     // OCR Debug toggle: save each capture the OCR analyses (when its text changes).
     public bool  SaveOcrCaptures      { get; set; } = false;
 
-    // Chat region as fractions of the game window — calibrated from 4K screenshot.
-    // Chat box sits in the bottom-left; top=0.69 starts just above the first chat line.
-    public float ChatLeft             { get; set; } = 0.00f;
+    // Chat region as fractions of the game window — calibrated from 4K captures.
+    // Chat sits in the bottom-left; top=0.69 starts just above the first chat line.
+    // Left starts just before the timestamps (x≈60 of 3840); bottom stops above the
+    // chat's enter-key button (y≈1818 of 2160), which otherwise reads as a junk line.
+    public float ChatLeft             { get; set; } = 0.0156f;
     public float ChatTop              { get; set; } = 0.69f;
-    public float ChatWidth            { get; set; } = 0.25f;
-    public float ChatHeight           { get; set; } = 0.20f;
+    public float ChatWidth            { get; set; } = 0.2344f;
+    public float ChatHeight           { get; set; } = 0.152f;
 
     // ── App behaviour ────────────────────────────────────────────────────────
     public bool MinimizeToTray        { get; set; } = true;
@@ -65,6 +67,14 @@ public sealed class AppSettings
                 s.ChatTop    = 0.69f;
                 s.ChatWidth  = 0.25f;
                 s.ChatHeight = 0.20f;
+                s.Save();
+            }
+            // Migrate previous region (included empty margin and the enter-key button)
+            if (s.ChatLeft == 0.00f && s.ChatTop == 0.69f && s.ChatWidth == 0.25f && s.ChatHeight == 0.20f)
+            {
+                s.ChatLeft   = 0.0156f;
+                s.ChatWidth  = 0.2344f;
+                s.ChatHeight = 0.152f;
                 s.Save();
             }
             return s;
