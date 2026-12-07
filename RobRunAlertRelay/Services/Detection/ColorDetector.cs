@@ -4,7 +4,10 @@ namespace RobRunAlertRelay.Services.Detection;
 
 public static class ColorDetector
 {
-    private const int MinPixels = 200;
+    // MinPixels was 200 to suppress minimap noise. Capture region now points at the
+    // chat box (top=0.69) so the minimap is excluded — lower threshold catches short
+    // messages like "darkzz was arrested!" (~100–150 yellow pixels at game font size).
+    private const int MinPixels = 50;
 
     public readonly record struct ColorScan(
         bool HasRed,    int RedMinY,    int RedMaxY,    int RedCount,
@@ -33,7 +36,7 @@ public static class ColorDetector
                 if (y < redMinY) redMinY = y;
                 if (y > redMaxY) redMaxY = y;
             }
-            else if (r > 160 && g > 120 && b < 90)
+            else if (r > 160 && g > 120 && b < 110)  // b<110 catches lighter game yellows
             {
                 int y = i / stride;
                 yellowCount++;

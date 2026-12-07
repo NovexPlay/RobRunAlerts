@@ -76,10 +76,11 @@ If the region needs recalibrating: **ask for a screenshot first**. Do not guess.
 The old value `top=0.38` was capturing the minimap, not the chat.
 
 ### MinPixels threshold
-`ColorDetector.MinPixels` is currently **200**.
-Real game chat text at 4K produces hundreds–thousands of coloured pixels per line.
-Small UI elements (icons, minimap, gauges) produce fewer than 50. 8 was too low.
-If false positives return, raise further. If real messages are missed, lower.
+`ColorDetector.MinPixels` is currently **50**.
+With the capture region correctly pointing at the chat box (top=0.69), the minimap
+is excluded and 50 is sufficient. Short arrest/system messages (~20 chars) produce
+roughly 100–150 yellow pixels at game font size. 8 was too low (triggered on icons);
+200 was too high (missed real messages after the capture region was corrected).
 
 ### Both colours need classifiers
 `ClassifyRed()` and `ClassifyYellow()` both exist and both return `null` for
