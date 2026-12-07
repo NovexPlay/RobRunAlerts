@@ -24,9 +24,20 @@ public sealed class WindowsOcrEngine : IOcrEngine
         var bitmap = await FrameToSoftwareBitmapAsync(frame);
         var result = await _engine.RecognizeAsync(bitmap).AsTask(ct);
 
-        var text = string.Join("\n", result.Lines.Select(l => l.Text));
-        float confidence = string.IsNullOrWhiteSpace(text) ? 0f : 1f;
+        // Windows OCR splits each chat line into two OcrLine objects: the timestamp
+        // (left column) and the message text (right column). Re-join them by grouping
+        // lines with similar Y positions, then sorting each group left→right by X.
+        // Bucket size ≈ line height at 3× scale (~54px); 40px avoids false merges.
+        const int bucketPx = 40;
+        var text = string.Join("\n",
+            result.Lines
+                .OrderBy(l => l.BoundingRect.Y)
+                .GroupBy(l => (int)(l.BoundingRect.Y / bucketPx))
+                .OrderBy(g => g.Key)
+                .Select(g => string.Join(" ",
+                    g.OrderBy(l => l.BoundingRect.X).Select(l => l.Text))));
 
+        float confidence = string.IsNullOrWhiteSpace(text) ? 0f : 1f;
         return new OcrResult(text, confidence);
     }
 
