@@ -46,7 +46,9 @@ public partial class MainWindow : Window
             case 0: DetectionsPanel.Visibility = Visibility.Visible; break;
             case 1:
                 SettingsPanel.Visibility = Visibility.Visible;
-                if (!string.IsNullOrWhiteSpace(BotTokenBox.Password) && GuildBox.ItemsSource is null)
+                // Re-read servers and channels from Discord on every visit, so channels
+                // created or deleted in Discord show up without restarting the app.
+                if (!string.IsNullOrWhiteSpace(BotTokenBox.Password) && LoadBtn.IsEnabled)
                     LoadServers_Click(this, new RoutedEventArgs());
                 break;
             case 2: SetupPanel.Visibility = Visibility.Visible; break;
@@ -71,12 +73,21 @@ public partial class MainWindow : Window
         _autoSaveEnabled = true;
     }
 
+    // True while LoadServers_Click is filling GuildBox, so GuildBox_SelectionChanged
+    // doesn't start a second channel load.
+    private bool _loadingServers;
+
+    /// <summary>
+    /// Loads the bot's servers, then the selected server's channels. Always reloads the
+    /// channels: GuildInfo is a record, so after a refresh the same server compares equal,
+    /// WPF keeps it selected and SelectionChanged never fires.
+    /// </summary>
     private async void LoadServers_Click(object sender, RoutedEventArgs e)
     {
         var token = BotTokenBox.Password.Trim();
         if (string.IsNullOrWhiteSpace(token))
         {
-            LoadStatusText.Text = "Enter your bot token first.";
+            LoadStatusText.Text = "Enter your Discord bot token first.";
             return;
         }
 
@@ -94,14 +105,25 @@ public partial class MainWindow : Window
                 return;
             }
 
-            GuildBox.ItemsSource   = guilds;
-            GuildBox.IsEnabled     = true;
-            GuildBox.SelectedIndex = 0;
-            LoadStatusText.Text    = $"{guilds.Count} server(s) found.";
+            var previousId = (GuildBox.SelectedItem as GuildInfo)?.Id;
+            _loadingServers = true;
+            try
+            {
+                GuildBox.ItemsSource  = guilds;
+                GuildBox.IsEnabled    = true;
+                GuildBox.SelectedItem = guilds.FirstOrDefault(g => g.Id == previousId) ?? guilds[0];
+            }
+            finally
+            {
+                _loadingServers = false;
+            }
+
+            if (GuildBox.SelectedItem is GuildInfo guild)
+                await LoadChannelsAsync(client, guild, guilds.Count);
         }
         catch (HttpRequestException ex)
         {
-            LoadStatusText.Text = $"Failed: {ex.Message} — check your bot token.";
+            LoadStatusText.Text = $"Failed: {ex.Message} — check your Discord bot token.";
         }
         finally
         {
@@ -111,8 +133,14 @@ public partial class MainWindow : Window
 
     private async void GuildBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (GuildBox.SelectedItem is not GuildInfo guild) return;
+        if (_loadingServers || GuildBox.SelectedItem is not GuildInfo guild) return;
 
+        using var client = new DiscordClient(BotTokenBox.Password.Trim());
+        await LoadChannelsAsync(client, guild, serverCount: null);
+    }
+
+    private async Task LoadChannelsAsync(DiscordClient client, GuildInfo guild, int? serverCount)
+    {
         _autoSaveEnabled             = false;
         AlertChannelBox.IsEnabled    = false;
         ConflictChannelBox.IsEnabled = false;
@@ -120,22 +148,36 @@ public partial class MainWindow : Window
 
         try
         {
-            var token = BotTokenBox.Password.Trim();
-            using var client = new DiscordClient(token);
             var channels = await client.GetTextChannelsAsync(guild.Id);
 
             AlertChannelBox.ItemsSource    = channels;
             ConflictChannelBox.ItemsSource = channels;
 
+            var missing = new List<string>();
             if (_settings is not null)
             {
                 AlertChannelBox.SelectedItem    = channels.FirstOrDefault(c => c.Id == _settings.AlertChannelId);
                 ConflictChannelBox.SelectedItem = channels.FirstOrDefault(c => c.Id == _settings.ConflictChannelId);
+
+                // A saved channel that's gone (deleted in Discord) would make every send fail.
+                if (_settings.AlertEnabled && !string.IsNullOrWhiteSpace(_settings.AlertChannelId)
+                    && AlertChannelBox.SelectedItem is null)
+                    missing.Add("Alert");
+                if (_settings.ConflictEnabled && !string.IsNullOrWhiteSpace(_settings.ConflictChannelId)
+                    && ConflictChannelBox.SelectedItem is null)
+                    missing.Add("Conflict");
             }
 
             AlertChannelBox.IsEnabled    = true;
             ConflictChannelBox.IsEnabled = true;
-            LoadStatusText.Text          = $"{channels.Count} text channel(s) found.";
+
+            var found = serverCount is int n
+                ? $"{n} server(s), {channels.Count} text channel(s) found."
+                : $"{channels.Count} text channel(s) found.";
+            LoadStatusText.Text = missing.Count == 0
+                ? found
+                : $"{found} Your saved {string.Join(" and ", missing)} channel isn't in {guild.Name} " +
+                  "any more (deleted?) — pick a new one.";
         }
         catch (Exception ex)
         {

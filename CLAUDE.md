@@ -99,6 +99,12 @@ A custom `ComboBox` ControlTemplate that uses `ContentPresenter` bound to
 `DisplayMemberPath` is ignored. Any record used as a ComboBox item must override
 `ToString()` explicitly if the default `TypeName { Prop = ... }` output is unwanted.
 
+### Records as ComboBox items: refreshing doesn't fire SelectionChanged
+Records compare by value. Replacing a ComboBox's `ItemsSource` with freshly loaded
+records keeps an equal item selected and `SelectionChanged` never fires, so anything
+loaded from that handler (e.g. a server's channels) silently goes stale. After a
+refresh, load dependent data explicitly (`LoadServers_Click` → `LoadChannelsAsync`).
+
 ### UI copy must stay in sync with behaviour
 When a UI feature is removed (e.g. a Save button replaced by auto-save), audit
 all instructional text in the Setup panel and elsewhere for stale references.

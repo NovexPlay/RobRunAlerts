@@ -684,7 +684,7 @@
                     <Border Background="#161B22" BorderBrush="#21262D" BorderThickness="1"
                             CornerRadius="8" Padding="16,14" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="BOT TOKEN" FontSize="10" FontWeight="SemiBold"
+                            <TextBlock Text="DISCORD BOT TOKEN" FontSize="10" FontWeight="SemiBold"
                                        Foreground="#484F58" Margin="0,0,0,8"/>
                             <Grid Margin="0,0,0,4">
                                 <Grid.ColumnDefinitions>
@@ -696,6 +696,7 @@
                                              LostFocus="AutoSave_LostFocus"/>
                                 <Button x:Name="LoadBtn" Grid.Column="1"
                                         Content="Load Servers" Style="{StaticResource AccentBtn}"
+                                        ToolTip="Reload your servers and channels from Discord"
                                         Click="LoadServers_Click"/>
                             </Grid>
                             <TextBlock x:Name="LoadStatusText" Foreground="#484F58"
@@ -737,7 +738,7 @@
                             </Grid.RowDefinitions>
 
                             <!-- Column headers -->
-                            <TextBlock Grid.Row="0" Grid.Column="1" Text="CHANNEL"
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="DISCORD CHANNEL"
                                        FontSize="10" FontWeight="SemiBold" Foreground="#484F58"/>
                             <TextBlock Grid.Row="0" Grid.Column="2" Text="ON"
                                        FontSize="10" FontWeight="SemiBold" Foreground="#484F58"
@@ -841,7 +842,7 @@
                         <StackPanel>
                             <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#00E584"
                                        Margin="0,0,0,8">Step 3 — Configure this app</TextBlock>
-                            <TextBlock TextWrapping="Wrap" Foreground="#8B949E" FontSize="12" Margin="0,0,0,4">1. Go to <Run FontWeight="SemiBold" Foreground="#E6EDF3">Settings</Run> → paste your bot token → click <Run FontWeight="SemiBold" Foreground="#E6EDF3">Load Servers</Run>.</TextBlock>
+                            <TextBlock TextWrapping="Wrap" Foreground="#8B949E" FontSize="12" Margin="0,0,0,4">1. Go to <Run FontWeight="SemiBold" Foreground="#E6EDF3">Settings</Run> → paste your Discord bot token → click <Run FontWeight="SemiBold" Foreground="#E6EDF3">Load Servers</Run>.</TextBlock>
                             <TextBlock TextWrapping="Wrap" Foreground="#8B949E" FontSize="12" Margin="0,0,0,4">2. Select your server and pick a channel for each alert type — settings save automatically.</TextBlock>
                             <TextBlock TextWrapping="Wrap" Foreground="#8B949E" FontSize="12">3. Click <Run FontWeight="SemiBold" Foreground="#E6EDF3">Test Discord</Run> to verify a message arrives in your channel.</TextBlock>
                         </StackPanel>
