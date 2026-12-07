@@ -139,19 +139,27 @@ public sealed class ChatMonitor : IDisposable
 
     private async Task ProcessColourAsync(CapturedFrame strip, bool isYellow, int pixelCount, CancellationToken ct)
     {
-        var ocr  = await _ocr.RecogniseAsync(strip, isYellow ? TextColour.Yellow : TextColour.Red, ct);
-        var text = ocr.Text?.Trim() ?? string.Empty;
+        var ocr = await _ocr.RecogniseAsync(strip, isYellow ? TextColour.Yellow : TextColour.Red, ct);
 
-        if (string.IsNullOrWhiteSpace(text) || text.Length < 10)
+        // Each chat line is handled on its own. Deduping the whole block meant one
+        // misread character in any line made every visible line log again.
+        var lines = (ocr.Text ?? string.Empty)
+            .Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (var line in lines)
+            await ProcessLineAsync(line, isYellow, ocr.Confidence, ct);
+    }
+
+    private async Task ProcessLineAsync(string text, bool isYellow, float confidence, CancellationToken ct)
+    {
+        // "Looty Bay Chat" is 14 chars; shorter reads are almost always scenery noise.
+        if (text.Length < 8)
             return;
 
-        // Yellow: dedup before classification so every distinct message logs once,
-        // including unclassified ones (arrests, join/leave etc.)
-        if (isYellow && !_dedup.TryAdd(text))
-        {
-            OcrTextSampled?.Invoke($"duplicate: {text}");
+        // Already-visible lines are re-read every poll. Not logged: with per-line dedup
+        // that would print every on-screen line twice a second.
+        if (!_dedup.TryAdd(text))
             return;
-        }
 
         EventType? eventType = isYellow ? ClassifyYellow(text) : ClassifyRed(text);
 
@@ -161,20 +169,13 @@ public sealed class ChatMonitor : IDisposable
             return;
         }
 
-        // Red: dedup here (yellow already deduped above)
-        if (!isYellow && !_dedup.TryAdd(text))
-        {
-            OcrTextSampled?.Invoke($"duplicate: {text}");
-            return;
-        }
-
         OcrTextSampled?.Invoke(text);
 
         var ev = new AlarmEvent
         {
             EventType     = eventType.Value,
             RawText       = text,
-            OcrConfidence = ocr.Confidence,
+            OcrConfidence = confidence,
             ObservedAtUtc = DateTime.UtcNow
         };
 

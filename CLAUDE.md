@@ -131,7 +131,10 @@ including game environment signs, garbled noise, and the user's own chat message
 
 OCR Debug is a user-facing diagnostic tool, not a developer log.
 - Show: actual text the OCR engine returned (≥10 chars)
-- Show: `duplicate: <text>` when dedup suppressed a repeat
+- Do not show duplicates. OCR output is split into lines and each line is deduped
+  separately with fuzzy matching (`DedupCache`: ≥80% similar on letters/digits; same
+  text at a different HH:MM minute counts as a new event). Visible lines are re-read
+  every poll, so logging `duplicate:` per line would flood the panel.
 - Show: `filtered: <text>` when ClassifyRed returned null (timestamp missing)
 - Do not show: empty results, pixel counts, colour labels, internal state
 - Logging diagnostic noise (e.g. `(no text)`, `(Y 14876px)`) requires user to ask
