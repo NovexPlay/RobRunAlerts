@@ -15,7 +15,8 @@ public sealed record ChannelInfo(string Id, string Name)
 public sealed class DiscordClient : IDisposable
 {
     private readonly HttpClient  _http;
-    private readonly AppSettings _settings;
+    private readonly AppSettings? _settings;
+    private readonly string?      _tokenOverride;
 
     public DiscordClient(AppSettings settings)
     {
@@ -23,9 +24,17 @@ public sealed class DiscordClient : IDisposable
         _http     = new HttpClient();
     }
 
+    // For temporary clients (e.g. Settings window browsing before save)
+    public DiscordClient(string token)
+    {
+        _tokenOverride = token;
+        _http          = new HttpClient();
+    }
+
     private void SetAuth() =>
         _http.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bot", _settings.BotToken);
+            new AuthenticationHeaderValue("Bot",
+                _tokenOverride ?? _settings!.BotToken);
 
     public async Task SendMessageAsync(string channelId, string content, CancellationToken ct = default)
     {
