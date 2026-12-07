@@ -57,7 +57,7 @@ public sealed partial class MainViewModel : ViewModelBase
         var win = new SettingsWindow(_settings);
         win.ShowDialog();
         IsConfigured = _settings.IsConfigured;
-        TestDiscordAsyncCommand.NotifyCanExecuteChanged();
+        TestDiscordCommand.NotifyCanExecuteChanged();
 
         // If settings were just completed, auto-start
         if (IsConfigured && !IsMonitoring)
