@@ -1,0 +1,41 @@
+node_modules/
+dist/
+.env
+*.env.local
+*.bak
+
+# pnpm
+.pnpm-store/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+*.log
+logs/
+
+# DB
+*.db
+*.sqlite
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/settings.json
+*.suo
+*.user
+
+# Windows client build output
+apps/windows-client/**/bin/
+apps/windows-client/**/obj/
+
+# Test fixtures — real screenshots may contain private info; keep out of VCS
+tests/fixtures/real/
+
+# Secrets
+*.pem
+*.key
+*.p12
