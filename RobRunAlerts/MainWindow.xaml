@@ -634,7 +634,7 @@
                                             </DataTemplate>
                                         </GridViewColumn.CellTemplate>
                                     </GridViewColumn>
-                                    <GridViewColumn Header="CHANNEL" Width="136"
+                                    <GridViewColumn Header="DISCORD CHANNEL" Width="136"
                                                     DisplayMemberBinding="{Binding SentTo}"/>
                                     <GridViewColumn Header="STATUS" Width="80">
                                         <GridViewColumn.CellTemplate>
