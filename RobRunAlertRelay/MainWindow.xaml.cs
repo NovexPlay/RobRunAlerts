@@ -145,10 +145,16 @@ public partial class MainWindow : Window
         _settings.ConflictEnabled = ConflictEnabledBox.IsChecked == true;
 
         if (AlertChannelBox.SelectedItem is ChannelInfo alert)
-            _settings.AlertChannelId = alert.Id;
+        {
+            _settings.AlertChannelId   = alert.Id;
+            _settings.AlertChannelName = alert.Name;
+        }
 
         if (ConflictChannelBox.SelectedItem is ChannelInfo conflict)
-            _settings.ConflictChannelId = conflict.Id;
+        {
+            _settings.ConflictChannelId   = conflict.Id;
+            _settings.ConflictChannelName = conflict.Name;
+        }
 
         if (int.TryParse(PollIntervalBox.Text, out int ms) && ms >= 100)
             _settings.PollIntervalMs = ms;

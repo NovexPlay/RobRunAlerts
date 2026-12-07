@@ -94,26 +94,69 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
+
                 <TextBlock Grid.Row="0" Text="Detections" FontSize="16"
                            FontWeight="SemiBold" Margin="0,0,0,12"/>
-                <ListView Grid.Row="1" ItemsSource="{Binding RecentDetections}">
-                    <ListView.View>
-                        <GridView>
-                            <GridViewColumn Header="Time"     Width="75"
-                                DisplayMemberBinding="{Binding LocalTimeDisplay}"/>
-                            <GridViewColumn Header="Type"     Width="80"
-                                DisplayMemberBinding="{Binding EventType}"/>
-                            <GridViewColumn Header="Player"   Width="120"
-                                DisplayMemberBinding="{Binding Player}"/>
-                            <GridViewColumn Header="Location" Width="110"
-                                DisplayMemberBinding="{Binding Location}"/>
-                            <GridViewColumn Header="Sent to"  Width="80"
-                                DisplayMemberBinding="{Binding SentTo}"/>
-                            <GridViewColumn Header="Status"   Width="75"
-                                DisplayMemberBinding="{Binding Status}"/>
-                        </GridView>
-                    </ListView.View>
-                </ListView>
+
+                <Grid Grid.Row="1">
+                    <ListView ItemsSource="{Binding RecentDetections}"
+                              AlternationCount="2" BorderThickness="1"
+                              BorderBrush="#DDD">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Padding" Value="2,5"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Style.Triggers>
+                                    <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                        <Setter Property="Background" Value="#F7F7F7"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Time" Width="72"
+                                    DisplayMemberBinding="{Binding LocalTimeDisplay}"/>
+
+                                <GridViewColumn Header="Type" Width="90">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock x:Name="TypeText"
+                                                       Text="{Binding EventType}"
+                                                       FontWeight="SemiBold"/>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding EventType}" Value="Alert">
+                                                    <Setter TargetName="TypeText" Property="Foreground" Value="#C0392B"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding EventType}" Value="Conflict">
+                                                    <Setter TargetName="TypeText" Property="Foreground" Value="#B8860B"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <GridViewColumn Header="Channel" Width="130"
+                                    DisplayMemberBinding="{Binding SentTo}"/>
+                                <GridViewColumn Header="Status"  Width="80"
+                                    DisplayMemberBinding="{Binding Status}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <!-- Empty state -->
+                    <Border Visibility="{Binding HasNoDetections, Converter={StaticResource BoolVis}}"
+                            Background="White" BorderBrush="#DDD" BorderThickness="1">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="No alerts detected yet"
+                                       FontSize="14" Foreground="#999"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding MonitoringHintText}"
+                                       Foreground="#BBB" FontSize="11"
+                                       HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Grid>
 
             <!-- Settings panel -->

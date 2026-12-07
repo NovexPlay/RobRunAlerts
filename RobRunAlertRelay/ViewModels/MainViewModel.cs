@@ -38,13 +38,22 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _statusText  = "Ready.";
     [ObservableProperty] private string _lastOcrText = string.Empty;
 
-    public string CaptureStatusLabel => IsGameFound ? "ROB RUN active"  : "Game not found";
-    public string DiscordStatusLabel  => IsConfigured ? "Bot ready"      : "Not configured";
+    public string CaptureStatusLabel => IsGameFound   ? "ROB RUN active" : "Game not found";
+    public string DiscordStatusLabel  => IsConfigured  ? "Bot ready"      : "Not configured";
+    public string MonitoringHintText  => IsGameFound
+        ? "Waiting for an alert in the game chat…"
+        : "Start ROB RUN to begin monitoring.";
 
-    partial void OnIsGameFoundChanged(bool value)   => OnPropertyChanged(nameof(CaptureStatusLabel));
-    partial void OnIsConfiguredChanged(bool value)  => OnPropertyChanged(nameof(DiscordStatusLabel));
+    partial void OnIsGameFoundChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CaptureStatusLabel));
+        OnPropertyChanged(nameof(MonitoringHintText));
+    }
+
+    partial void OnIsConfiguredChanged(bool value) => OnPropertyChanged(nameof(DiscordStatusLabel));
 
     public ObservableCollection<DetectionRecord> RecentDetections { get; } = [];
+    public bool HasNoDetections => RecentDetections.Count == 0;
 
     public void StartMonitoring()
     {
@@ -108,6 +117,7 @@ public sealed partial class MainViewModel : ViewModelBase
             RecentDetections.Insert(0, record);
             while (RecentDetections.Count > 100)
                 RecentDetections.RemoveAt(RecentDetections.Count - 1);
+            OnPropertyChanged(nameof(HasNoDetections));
         });
     }
 

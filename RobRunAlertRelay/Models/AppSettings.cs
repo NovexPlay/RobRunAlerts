@@ -14,9 +14,11 @@ public sealed class AppSettings
 
     // Alert = red text (generic alarm — covers Personal/Clan/Location until classified)
     public string AlertChannelId      { get; set; } = string.Empty;
+    public string AlertChannelName    { get; set; } = string.Empty;
     public bool   AlertEnabled        { get; set; } = true;
 
     public string ConflictChannelId   { get; set; } = string.Empty;
+    public string ConflictChannelName { get; set; } = string.Empty;
     public bool   ConflictEnabled     { get; set; } = true;
 
     // Future — once message text format is confirmed

@@ -123,8 +123,10 @@ public sealed class ChatMonitor : IDisposable
     {
         var (channelId, label) = ev.EventType switch
         {
-            EventType.Alert    => (_settings.AlertEnabled    ? _settings.AlertChannelId    : null, "Alert"),
-            EventType.Conflict => (_settings.ConflictEnabled ? _settings.ConflictChannelId : null, "Conflict"),
+            EventType.Alert    => (_settings.AlertEnabled    ? _settings.AlertChannelId    : null,
+                                   ChannelLabel(_settings.AlertChannelName,    "Alert")),
+            EventType.Conflict => (_settings.ConflictEnabled ? _settings.ConflictChannelId : null,
+                                   ChannelLabel(_settings.ConflictChannelName, "Conflict")),
             EventType.Personal => (_settings.PersonalEnabled ? _settings.PersonalChannelId : null, "Personal"),
             EventType.Clan     => (_settings.ClanEnabled     ? _settings.ClanChannelId     : null, "Clan"),
             EventType.Location => (_settings.LocationEnabled ? _settings.LocationChannelId : null, "Location"),
@@ -152,6 +154,9 @@ public sealed class ChatMonitor : IDisposable
 
         DetectionRecorded?.Invoke(DetectionRecord.FromEvent(ev, label, success));
     }
+
+    private static string ChannelLabel(string name, string fallback)
+        => string.IsNullOrWhiteSpace(name) ? fallback : $"#{name}";
 
     public void Dispose()
     {
