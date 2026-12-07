@@ -33,32 +33,22 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _statusText  = "Ready.";
     [ObservableProperty] private string _lastOcrText = string.Empty;
 
-    public string MonitorButtonLabel => IsMonitoring ? "⏹ Stop Monitoring" : "▶ Start Monitoring";
-
-    partial void OnIsMonitoringChanged(bool value)
-        => OnPropertyChanged(nameof(MonitorButtonLabel));
-
     public ObservableCollection<DetectionRecord> RecentDetections { get; } = [];
 
-    [RelayCommand]
-    private void ToggleMonitoring()
+    public void StartMonitoring()
     {
-        if (!_settings.IsConfigured)
-        {
-            StatusText = "Configure bot token and channel IDs in Settings first.";
-            return;
-        }
+        if (IsMonitoring) return;
+        _monitor.Start();
+        IsMonitoring = true;
+    }
 
-        if (IsMonitoring)
-        {
-            _ = _monitor.StopAsync();
-            IsMonitoring = false;
-        }
-        else
-        {
-            _monitor.Start();
-            IsMonitoring = true;
-        }
+    [RelayCommand]
+    private async Task StopMonitoringAsync()
+    {
+        if (!IsMonitoring) return;
+        await _monitor.StopAsync();
+        IsMonitoring = false;
+        StatusText   = "Monitoring stopped.";
     }
 
     [RelayCommand]
@@ -67,6 +57,10 @@ public sealed partial class MainViewModel : ViewModelBase
         var win = new SettingsWindow(_settings);
         win.ShowDialog();
         IsConfigured = _settings.IsConfigured;
+
+        // If settings were just completed, auto-start
+        if (IsConfigured && !IsMonitoring)
+            StartMonitoring();
     }
 
     [RelayCommand(CanExecute = nameof(CanTestDiscord))]
@@ -75,11 +69,13 @@ public sealed partial class MainViewModel : ViewModelBase
         IsTesting  = true;
         StatusText = "Sending test message…";
 
-        var sent = new List<string>();
+        var sent   = new List<string>();
         var failed = new List<string>();
 
-        await TrySend(_settings.AlertEnabled,    _settings.AlertChannelId,    "🔔 **ROB RUN Alert Relay — Test**\nAlert channel is working ✓", "Alert",    sent, failed);
-        await TrySend(_settings.ConflictEnabled, _settings.ConflictChannelId, "🔔 **ROB RUN Alert Relay — Test**\nConflict channel is working ✓", "Conflict", sent, failed);
+        await TrySend(_settings.AlertEnabled,    _settings.AlertChannelId,
+            "🔔 **ROB RUN Alert Relay — Test**\nAlert channel is working ✓",    "Alert",    sent, failed);
+        await TrySend(_settings.ConflictEnabled, _settings.ConflictChannelId,
+            "🔔 **ROB RUN Alert Relay — Test**\nConflict channel is working ✓", "Conflict", sent, failed);
 
         StatusText = sent.Count > 0 && failed.Count == 0
             ? $"Test sent to: {string.Join(", ", sent)} ✓"

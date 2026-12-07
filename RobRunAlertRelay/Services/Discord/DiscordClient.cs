@@ -13,17 +13,22 @@ public sealed record ChannelInfo(string Id, string Name)
 
 public sealed class DiscordClient : IDisposable
 {
-    private readonly HttpClient _http;
+    private readonly HttpClient  _http;
+    private readonly AppSettings _settings;
 
-    public DiscordClient(string botToken)
+    public DiscordClient(AppSettings settings)
     {
-        _http = new HttpClient();
-        _http.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bot", botToken);
+        _settings = settings;
+        _http     = new HttpClient();
     }
+
+    private void SetAuth() =>
+        _http.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bot", _settings.BotToken);
 
     public async Task SendMessageAsync(string channelId, string content, CancellationToken ct = default)
     {
+        SetAuth();
         var resp = await _http.PostAsJsonAsync(
             $"https://discord.com/api/v10/channels/{channelId}/messages",
             new { content }, ct);
@@ -32,6 +37,7 @@ public sealed class DiscordClient : IDisposable
 
     public async Task<List<GuildInfo>> GetGuildsAsync(CancellationToken ct = default)
     {
+        SetAuth();
         var guilds = await _http.GetFromJsonAsync<JsonElement[]>(
             "https://discord.com/api/v10/users/@me/guilds", ct);
         return guilds?
@@ -44,6 +50,7 @@ public sealed class DiscordClient : IDisposable
 
     public async Task<List<ChannelInfo>> GetTextChannelsAsync(string guildId, CancellationToken ct = default)
     {
+        SetAuth();
         var channels = await _http.GetFromJsonAsync<JsonElement[]>(
             $"https://discord.com/api/v10/guilds/{guildId}/channels", ct);
         return channels?

@@ -21,7 +21,7 @@ public partial class App : Application
         base.OnStartup(e);
 
         var settings = AppSettings.Load();
-        _discord = new DiscordClient(settings.BotToken);
+        _discord = new DiscordClient(settings);
 
         _monitor = new ChatMonitor(
             new WindowsCaptureService(settings),
@@ -37,25 +37,25 @@ public partial class App : Application
         SetupTray(window, vm);
 
         window.Show();
+
+        // Auto-start if already configured
+        if (settings.IsConfigured)
+            vm.StartMonitoring();
     }
 
     private void SetupTray(MainWindow window, MainViewModel vm)
     {
         var menu   = new System.Windows.Controls.ContextMenu();
         var open   = new System.Windows.Controls.MenuItem { Header = "Open" };
-        var toggle = new System.Windows.Controls.MenuItem();
+        var stop   = new System.Windows.Controls.MenuItem { Header = "Stop Monitoring" };
         var exit   = new System.Windows.Controls.MenuItem { Header = "Exit" };
 
-        toggle.SetBinding(
-            System.Windows.Controls.HeaderedItemsControl.HeaderProperty,
-            new System.Windows.Data.Binding(nameof(vm.MonitorButtonLabel)) { Source = vm });
-
-        open.Click   += (_, _) => ShowWindow(window);
-        toggle.Click += (_, _) => vm.ToggleMonitoringCommand.Execute(null);
-        exit.Click   += (_, _) => Shutdown();
+        open.Click += (_, _) => ShowWindow(window);
+        stop.Click += (_, _) => vm.StopMonitoringCommand.Execute(null);
+        exit.Click += (_, _) => Shutdown();
 
         menu.Items.Add(open);
-        menu.Items.Add(toggle);
+        menu.Items.Add(stop);
         menu.Items.Add(new System.Windows.Controls.Separator());
         menu.Items.Add(exit);
 

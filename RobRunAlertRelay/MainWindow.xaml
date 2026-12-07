@@ -17,9 +17,10 @@
 
         <!-- Action buttons -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-            <Button Content="{Binding MonitorButtonLabel}"
-                    Command="{Binding ToggleMonitoringCommand}"
-                    Padding="12,6" Margin="0,0,6,0" MinWidth="130"/>
+            <Button Content="⏹ Stop Monitoring"
+                    Command="{Binding StopMonitoringAsyncCommand}"
+                    Padding="12,6" Margin="0,0,6,0" MinWidth="130"
+                    Visibility="{Binding IsMonitoring, Converter={StaticResource BoolVis}}"/>
             <Button Content="Settings"
                     Command="{Binding OpenSettingsCommand}"
                     Padding="12,6" Margin="0,0,6,0"/>
