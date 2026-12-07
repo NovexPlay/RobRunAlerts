@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Windows.Globalization;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
@@ -6,7 +7,7 @@ using RobRunAlertRelay.Services.Capture;
 
 namespace RobRunAlertRelay.Services.Ocr;
 
-public sealed class WindowsOcrEngine : IOcrEngine
+public sealed partial class WindowsOcrEngine : IOcrEngine
 {
     private readonly OcrEngine _engine;
 
@@ -27,8 +28,8 @@ public sealed class WindowsOcrEngine : IOcrEngine
         // Windows OCR splits each chat line into two OcrLine objects: the timestamp
         // (left column) and the message text (right column). Re-join them by grouping
         // lines with similar Y positions, then sorting each group left→right by X.
-        // Bucket size ≈ line height at 3× scale (~54px); 40px avoids false merges.
-        const int bucketPx = 40;
+        // Bucket size ≈ line height at 3× scale (~54px); 50px gives margin for short names.
+        const int bucketPx = 50;
         var text = string.Join("\n",
             result.Lines
                 .Where(l => l.Words.Count > 0)
@@ -37,6 +38,10 @@ public sealed class WindowsOcrEngine : IOcrEngine
                 .OrderBy(g => g.Key)
                 .Select(g => string.Join(" ",
                     g.OrderBy(l => l.Words[0].BoundingRect.X).Select(l => l.Text))));
+
+        // OCR frequently misreads the colon in "HH:MM" timestamps as ".", "•", etc.
+        // Fix any line that starts with two digits, junk, two digits — e.g. "21.•03" → "21:03".
+        text = TimestampSeparator().Replace(text, "$1:$2");
 
         float confidence = string.IsNullOrWhiteSpace(text) ? 0f : 1f;
         return new OcrResult(text, confidence);
@@ -75,4 +80,9 @@ public sealed class WindowsOcrEngine : IOcrEngine
             ExifOrientationMode.IgnoreExifOrientation,
             ColorManagementMode.DoNotColorManage);
     }
+
+    // Matches a mangled timestamp at the start of a line: two digits, 1-3 non-digit/colon
+    // characters, two digits — e.g. "21.•03" or "21. 03". Captured groups restore as "21:03".
+    [GeneratedRegex(@"(?m)^(\d{2})[^\d:]{1,3}(\d{2})\b")]
+    private static partial Regex TimestampSeparator();
 }
