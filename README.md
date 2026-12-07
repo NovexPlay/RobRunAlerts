@@ -17,7 +17,7 @@ the game and never presses keys for you. It only looks at what's already on your
 so it stays within Kefir's terms and conditions.
 
 Right now it forwards any red system message and anything with "raid" in it (raid, raided,
-raiding and so on). I'm still collecting the exact wording of the different alarms, so
+raiding and so on). We're still collecting the exact wording of the different alarms, so
 expect this to get smarter in future updates.
 
 ## Getting started
@@ -43,8 +43,8 @@ it starts and shows "Update available" in the bottom bar when there's one waitin
 ## Ideas, bugs and missed alarms
 
 Got an idea for a feature, or did it miss an alarm? [Open an issue](../../issues/new) and
-tell me what happened. If an alarm was missed or read wrong, turn on Save captures in the
-OCR Debug tab, wait for it to happen again, and attach those files. They show me exactly
+tell us what happened. If an alarm was missed or read wrong, turn on Save captures in the
+OCR Debug tab, wait for it to happen again, and attach those files. They show us exactly
 what the app saw, which makes it much quicker to fix.
 
 ## Building it yourself
