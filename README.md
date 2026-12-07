@@ -1,109 +1,123 @@
 # ROB RUN Alarm Relay
 
-Windows system tray app that monitors ROB RUN in-game chat via OCR and forwards raid and conflict alerts to Discord.
+Get ROB RUN raid alarms on your phone. ROB RUN Alarm Relay watches the in-game chat
+while you play and posts alarm messages to your Discord server, so you and your crew
+find out about a raid even when you're away from the screen.
 
-Created by [novexplay.com](https://novexplay.com).
+Free and open source. Created by [novexplay.com](https://novexplay.com).
 
-**No server, no account, no login.** Just a bot token and a channel ID.
+- **Runs on your PC.** No account, no server, no login. Your Discord bot token stays on your machine.
+- **Doesn't touch the game.** It only reads the pixels of the visible chat, like a screenshot.
+  It does not read game memory, files or network traffic, inject anything or press keys.
+- **Lives in the system tray** and starts watching as soon as ROB RUN is open.
 
-## How it works
+## What gets sent to Discord
 
-1. Captures the ROB RUN game window's chat region using GDI `PrintWindow`
-2. Scans each frame for red and yellow pixels (alert colours)
-3. When found, crops to only those pixel rows and runs Windows built-in OCR on the strip
-4. Classifies the extracted text:
-   - **Red text** → Alert (raid alarm — sent verbatim)
-   - **Yellow text containing "Conflict Start"** → Conflict event
-   - **Other yellow** (arrests, join/leave notifications) → ignored
-5. Deduplicates (10-minute SHA-256 window — same message in chat across frames only fires once)
-6. Posts to the configured Discord channel(s) via bot token
+| Chat line | Sent to |
+|-----------|---------|
+| Any **red** system message | Alert channel |
+| Any message with a word starting with **"raid"** (raid, raided, raiding…) | Alert channel |
+| Everything else (arrests, player chat, join/leave) | Not sent |
 
-## Setup (first time)
+Each message is sent once, even though it stays in chat for a while.
 
-1. Create a Discord bot at `discord.com/developers/applications`
-   - New Application → Bot section → Reset Token → copy token
-2. Invite bot to your server: OAuth2 → URL Generator → scope: bot → permission: Send Messages
-3. Open the app → **Settings** → paste token → **Load Servers** → pick server and channels → **Save**
-4. Click **Test Discord** to verify — a test message should appear in your channel
-5. Launch ROB RUN — monitoring starts automatically
+## Requirements
 
-## Alert types
+- Windows 10 or 11 (64-bit)
+- ROB RUN
+- A Discord server where you can add a bot
 
-| Colour | Type | Behaviour |
-|--------|------|-----------|
-| Red text | Alert | OCR text sent verbatim to Alert channel |
-| Yellow — "Conflict Start…" | Conflict | OCR text sent to Conflict channel |
-| Yellow — anything else | System message | Visible in OCR Debug tab, not relayed |
+## Install
 
-## Build
+1. Download `RobRunAlarmRelay.exe` from the [latest release](../../releases/latest).
+2. Run it. On first launch it downloads the English text-recognition data (one time only).
+3. If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**.
 
-- Visual Studio 2022 (.NET desktop development workload)
-- .NET 8 SDK
-- Windows 10 SDK 10.0.20348.0
-- No extra NuGet packages beyond the three listed in the .csproj
+## Set up Discord (about 5 minutes)
+
+The app's **Setup** page walks you through this too.
+
+1. **Create a bot.** Open the [Discord developer portal](https://discord.com/developers/applications)
+   → **New Application** → give it a name → **Create**. In the sidebar click **Bot** →
+   **Reset Token** → copy the token.
+2. **Invite it to your server.** In the sidebar click **OAuth2 → URL Generator**. Tick
+   **bot** under Scopes and **Send Messages** under Bot Permissions. Open the generated
+   URL, pick your server and click **Authorise**.
+3. **Connect the app.** In the app open **Settings**, paste the token, click
+   **Load Servers**, then pick your server and an Alert channel. Settings save automatically.
+4. Click **Test Discord**. A test message should appear in your channel.
+
+Keep your bot token private: anyone who has it can post as your bot. If it leaks, click
+**Reset Token** in the developer portal and paste the new one into the app.
+
+## Using it
+
+Leave the app running while you play. A new alarm reaches Discord within about
+10–15 seconds (the check interval is adjustable in **Settings**, default 5 seconds).
+
+- **Detections** lists everything that was sent.
+- **OCR Debug** shows what the app read from chat. Turn on **Save captures** to keep the
+  images it read, which helps when reporting a problem.
+
+### Tips
+
+- Play with the chat visible in its normal place (bottom-left) and don't minimise the game.
+- The capture area is calibrated for the default chat position. When the party member bar
+  is showing, the oldest chat lines move out of view, but new messages are still caught.
+- If something isn't detected, open an [issue](../../issues) and attach the matching
+  files from the captures folder (**OCR Debug → Open folder**).
+
+## Your data
+
+Settings, including the bot token, are stored only on your PC in
+`%LOCALAPPDATA%\RobRunAlarmRelay\settings.json`. Saved captures go to the
+`ocr-captures` folder next to it. The app talks only to Discord, to send your messages,
+and to GitHub once, to download the text-recognition data.
+
+## Building from source
+
+Requires Visual Studio 2022 with the **.NET desktop development** workload and the
+.NET 8 SDK.
+
+1. Clone the repo and open `RobRunAlarmRelay.sln`.
+2. Build and run. The text-recognition data is downloaded on first launch, or you can
+   place `eng.traineddata` from [tessdata_best](https://github.com/tesseract-ocr/tessdata_best)
+   in `RobRunAlarmRelay/tessdata/` yourself.
+
+To publish a single exe:
 
 ```
-RobRunAlarmRelay.sln
+dotnet publish RobRunAlarmRelay -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-## Project structure
+### How it works
+
+1. Captures the chat area of the ROB RUN window (Windows `PrintWindow`).
+2. Separates the red and yellow system text from the game scenery by colour and finds
+   each chat line.
+3. Reads each line with [Tesseract](https://github.com/tesseract-ocr/tesseract) OCR.
+4. Compares several reads of the same line to correct OCR mistakes before trusting it.
+5. Checks the line against the rules above and posts matches through your Discord bot.
 
 ```
 RobRunAlarmRelay/
-├── Models/
-│   ├── AlarmEvent.cs          Core event model (EventType enum, AlarmEvent record)
-│   ├── AppSettings.cs         All config — bot token, channel IDs, capture interval
-│   └── DetectionRecord.cs     Row model for the Detections table
+├── Models/          Settings and event models
 ├── Services/
-│   ├── Capture/               GDI PrintWindow capture, percentage-based chat crop
-│   ├── Detection/             ColorDetector — scans BGRA pixels, returns row bounds
-│   ├── Ocr/                   Windows.Media.Ocr engine (BitmapEncoder pipeline)
-│   ├── Dedup/                 SHA-256 fingerprint cache, 10-minute window
-│   ├── Discord/               DiscordClient (HTTP), MessageFormatter, GuildInfo/ChannelInfo
-│   └── Monitor/               ChatMonitor — main loop, colour→crop→OCR→classify→send
-├── ViewModels/
-│   └── MainViewModel.cs       MVVM: status, detections list, test command
-├── BoolToGreenGreyConverter.cs  Status dot colours
-├── InverseBoolToVisibilityConverter.cs
-├── App.xaml / App.xaml.cs     Wiring, tray icon, auto-start on launch
-├── MainWindow.xaml/.cs        Left sidebar nav + right content pane
-└── screenshots/               Reference screenshots for chat region calibration
+│   ├── Capture/     Game window capture
+│   ├── Ocr/         Colour keying, line finding, Tesseract
+│   ├── Dedup/       Confirms lines across several reads
+│   ├── Parser/      Decides what is sent to Discord
+│   ├── Discord/     Discord API client and message format
+│   └── Monitor/     Main loop
+├── ViewModels/      UI state
+└── *.xaml           Windows (main window, first-time download)
+screenshots/         Real chat captures used to test the OCR
 ```
 
-## Configuration file
+## Disclaimer
 
-Stored at `%LOCALAPPDATA%\RobRunAlarmRelay\settings.json`.
-
-Key fields:
-- `BotToken` — Discord bot token
-- `AlertChannelId` / `AlertChannelName` — target channel for red-text alerts
-- `ConflictChannelId` / `ConflictChannelName` — target channel for conflict messages
-- `PollIntervalMs` — capture interval in ms (default: 2000)
-- `ChatLeft/Top/Width/Height` — chat region as fractions of window size (default: 0%, 38%, 22%, 25% — calibrated for 4K)
-
-## Status
-
-| Component | State |
-|-----------|-------|
-| Window capture (GDI PrintWindow) | ✅ Working |
-| OCR (Windows.Media.Ocr) | ✅ Working |
-| Colour detection (red/yellow pixel scan) | ✅ Working |
-| Row-level crop before OCR | ✅ Working |
-| Conflict detection ("Conflict Start") | ✅ Working |
-| Alert detection (red text) | ✅ Implemented — awaiting live test with raid |
-| Discord HTTP send | ✅ Working (Test Discord confirmed) |
-| Settings — server/channel picker | ✅ Working |
-| Left sidebar UI | ✅ Working |
-| UI modernisation (theme, colours) | ⏳ Pending — Phase 2 |
-| Yellow message parser (arrests etc.) | ⏳ Pending — need exact message text from OCR Debug |
-| Alert text parsing (player/location) | ⏳ Pending — need exact red message text |
-| Single .exe publish | ⏳ Not yet run |
-
-## Publish single .exe
-
-```
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
-```
+ROB RUN Alarm Relay is a fan-made tool. It is not affiliated with or endorsed by the
+makers of ROB RUN. Use it at your own risk.
 
 ## License
 
