@@ -65,18 +65,18 @@
                 <ListBoxItem Content="OCR Debug"   Style="{StaticResource NavItem}"/>
             </ListBox>
 
-            <!-- Status dots -->
+            <!-- Status indicators -->
             <StackPanel Grid.Row="2" Margin="14,0,14,16">
                 <Separator Margin="0,0,0,10"/>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                     <Ellipse Width="9" Height="9" Margin="0,0,7,0" VerticalAlignment="Center"
                              Fill="{Binding IsGameFound, Converter={StaticResource BoolToGreenGrey}}"/>
-                    <TextBlock Text="Capture" FontSize="11" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding CaptureStatusLabel}" FontSize="11" VerticalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <Ellipse Width="9" Height="9" Margin="0,0,7,0" VerticalAlignment="Center"
                              Fill="{Binding IsConfigured, Converter={StaticResource BoolToGreenGrey}}"/>
-                    <TextBlock Text="Discord" FontSize="11" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding DiscordStatusLabel}" FontSize="11" VerticalAlignment="Center"/>
                 </StackPanel>
             </StackPanel>
         </Grid>

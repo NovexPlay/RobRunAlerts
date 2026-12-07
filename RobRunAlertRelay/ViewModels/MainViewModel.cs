@@ -38,6 +38,12 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _statusText  = "Ready.";
     [ObservableProperty] private string _lastOcrText = string.Empty;
 
+    public string CaptureStatusLabel => IsGameFound ? "ROB RUN active"  : "Game not found";
+    public string DiscordStatusLabel  => IsConfigured ? "Bot ready"      : "Not configured";
+
+    partial void OnIsGameFoundChanged(bool value)   => OnPropertyChanged(nameof(CaptureStatusLabel));
+    partial void OnIsConfiguredChanged(bool value)  => OnPropertyChanged(nameof(DiscordStatusLabel));
+
     public ObservableCollection<DetectionRecord> RecentDetections { get; } = [];
 
     public void StartMonitoring()
