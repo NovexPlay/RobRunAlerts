@@ -24,8 +24,7 @@ Keep in mind:
 You'll need a Discord server where you can add a bot.
 
 1. Grab the zip from the [latest release](../../releases/latest), unzip it somewhere like
-   your Documents folder and run `RobRunAlerts.exe`. Windows might warn you that it's from
-   an unknown publisher. Click "More info" and then "Run anyway".
+   your Documents folder and run `RobRunAlerts.exe`.
 2. Open the Setup page in the app. It walks you through making a Discord bot and inviting
    it to your server, which takes about five minutes.
 3. Paste your bot token in Settings, pick a channel and hit Test Discord. If the test
