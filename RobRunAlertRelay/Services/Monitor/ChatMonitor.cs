@@ -138,9 +138,9 @@ public sealed class ChatMonitor : IDisposable
             return;
         }
 
-        // Message type comes from the text only. No rules are defined yet, so this is
-        // always null and nothing is sent to Discord (see MessageClassifier).
-        EventType? eventType = MessageClassifier.Classify(text);
+        // Red lines and lines containing "raid" are alerts; nothing else is sent
+        // (see MessageClassifier).
+        EventType? eventType = MessageClassifier.Classify(text, line.IsRed);
 
         // Agreed text first, then each capture's raw read on its own line for comparison,
         // tagged with its capture time (matches the file name when Save captures is on).

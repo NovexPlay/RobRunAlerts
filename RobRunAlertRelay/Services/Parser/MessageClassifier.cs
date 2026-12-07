@@ -1,38 +1,28 @@
-using System.Text;
+using System.Text.RegularExpressions;
 using RobRunAlertRelay.Models;
 
 namespace RobRunAlertRelay.Services.Parser;
 
 /// <summary>
-/// Decides what a confirmed chat line is from its text alone (text colour is not used).
-/// A line is relayed to Discord only if a rule here matches it.
+/// Decides whether a confirmed chat line is relayed to Discord. This is the only path
+/// to Discord.
 ///
-/// NO RULES YET — deliberately. The messages to relay (alert, conflict and raid
-/// messages) have not been defined; until the user supplies their exact text, nothing
-/// is sent to Discord. Add a rule only for message text the user has confirmed.
+/// Rules (set by the user, 2026-12-07 — the exact alert text isn't known yet):
+///   • any red system-message line         → Alert
+///   • any line containing a word "raid…"   → Alert  (raid, raids, raided, raiding, raider)
+/// Everything else, including conflict messages, is not sent. Change these only on the
+/// user's instruction.
 /// </summary>
 public static class MessageClassifier
 {
-    // Normalised fragment (lowercase letters/digits only, so OCR spacing and punctuation
-    // don't matter) → event type. e.g. ("conflictstartfordistricts", EventType.Conflict)
-    private static readonly (string Fragment, EventType Type)[] Rules = [];
+    // Word-start match, so "afraid" or a name like "Braiden" doesn't trigger it.
+    private static readonly Regex RaidWord = new(@"\braid", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>The event type for this line, or null if it should not be relayed.</summary>
-    public static EventType? Classify(string text)
+    public static EventType? Classify(string text, bool isRed)
     {
-        var normalised = Normalise(text);
-        foreach (var (fragment, type) in Rules)
-            if (normalised.Contains(fragment, StringComparison.Ordinal))
-                return type;
+        if (isRed || RaidWord.IsMatch(text))
+            return EventType.Alert;
         return null;
-    }
-
-    private static string Normalise(string text)
-    {
-        var sb = new StringBuilder(text.Length);
-        foreach (var c in text)
-            if (char.IsLetterOrDigit(c))
-                sb.Append(char.ToLowerInvariant(c));
-        return sb.ToString();
     }
 }

@@ -4,10 +4,11 @@ using RobRunAlertRelay.Services.Ocr;
 namespace RobRunAlertRelay.Services.Dedup;
 
 /// <summary>One raw OCR read of a line and when its capture was taken.</summary>
-public sealed record LineRead(string Text, float Confidence, DateTime CapturedAt);
+public sealed record LineRead(string Text, float Confidence, bool IsRed, DateTime CapturedAt);
 
 /// <summary>A chat line confirmed across captures, with every raw read that went into it.</summary>
-public sealed record ConfirmedLine(string Text, float Confidence, IReadOnlyList<LineRead> Reads);
+/// <param name="IsRed">Most reads saw the line as red text.</param>
+public sealed record ConfirmedLine(string Text, float Confidence, bool IsRed, IReadOnlyList<LineRead> Reads);
 
 /// <summary>
 /// Compares OCR reads of the same chat line across successive captures and only lets a
@@ -92,7 +93,7 @@ public sealed class LineConsensus
             best.LastSeenUtc = now;
 
             if (best.Confirmed) continue;
-            best.Reads.Add(new LineRead(read.Text, read.Confidence, capturedAt));
+            best.Reads.Add(new LineRead(read.Text, read.Confidence, read.IsRed, capturedAt));
             if (TryConfirm(best, final: false) is { } c)
                 confirmed.Add(c);
         }
@@ -128,7 +129,8 @@ public sealed class LineConsensus
 
         t.Confirmed = true;
         t.Key       = LineKey.From(text);
-        return new ConfirmedLine(text, reads.Average(r => r.Confidence), reads.ToList());
+        return new ConfirmedLine(text, reads.Average(r => r.Confidence),
+            reads.Count(r => r.IsRed) * 2 > reads.Count, reads.ToList());
     }
 
     /// <summary>

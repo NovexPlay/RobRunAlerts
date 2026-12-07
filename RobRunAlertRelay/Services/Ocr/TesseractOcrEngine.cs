@@ -75,10 +75,10 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
                     && LeadingTimestamp().IsMatch(lines[^1].Text))
                 {
                     var prev = lines[^1];
-                    lines[^1] = new OcrLine(prev.Text + " " + text, Math.Min(prev.Confidence, conf));
+                    lines[^1] = new OcrLine(prev.Text + " " + text, Math.Min(prev.Confidence, conf), prev.IsRed);
                     continue;
                 }
-                lines.Add(new OcrLine(text, conf));
+                lines.Add(new OcrLine(text, conf, line.IsRed));
             }
 
             var result = new OcrResult(lines);
@@ -92,8 +92,8 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
 
     /// <summary>
     /// Builds an ink map containing only system-message lines (red or yellow text), plus
-    /// the grey timestamp just left of each line. Colour is used here only to separate
-    /// letters from the scenery — what a message means is decided from its text. Chat text is drawn
+    /// the grey timestamp just left of each line. Each line also records whether its
+    /// text is mostly red (the user relays all red lines as alerts). Chat text is drawn
     /// straight over the game world (no backing box), so a brightness threshold picks up
     /// scenery. Timestamps (~RGB 200,193,188) are the same colour as bright scenery, so
     /// grey ink is accepted only in the timestamp column of a detected coloured line.
@@ -104,15 +104,16 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         var src = frame.Data; // BGRA
 
         var key   = new byte[w * h];
+        var red   = new bool[w * h];
         var white = new byte[w * h];
         for (int p = 0, i = 0; p < key.Length; p++, i += 4)
         {
-            key[p]   = KeyInk(src[i + 2], src[i + 1], src[i]);
+            key[p]   = KeyInk(src[i + 2], src[i + 1], src[i], out red[p]);
             white[p] = WhiteInk(src[i + 2], src[i + 1], src[i]);
         }
 
         var ink   = new byte[w * h];
-        var lines = FindLines(key, w, h);
+        var lines = FindLines(key, red, w, h);
         foreach (var line in lines)
         {
             int tsLeft = Math.Max(0, line.Left - TimestampSpan * line.Height);
@@ -179,7 +180,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     // Grey timestamp ink is accepted up to this many line-heights left of the coloured text.
     private const int TimestampSpan = 6;
 
-    private readonly record struct TextLine(int Top, int Bottom, int Left, int Right, int Height);
+    private readonly record struct TextLine(int Top, int Bottom, int Left, int Right, int Height, bool IsRed);
 
     /// <summary>
     /// Finds horizontal bands of coloured text. Only "stroke" pixels count: strong colour
@@ -191,7 +192,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     /// coloured columns must be ≥ 3× its height — this rejects icons and scenery such as
     /// a beige window frame or the HUD crown, which are narrow for their height.
     /// </summary>
-    private static List<TextLine> FindLines(byte[] key, int w, int h)
+    private static List<TextLine> FindLines(byte[] key, bool[] red, int w, int h)
     {
         const int strong = 128, minRun = 3, minRowPixels = 6, rowGap = 2, pad = 3;
 
@@ -241,17 +242,27 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
             }
             if (bestL < 0 || bestR - bestL < 3 * bh) continue;
 
-            lines.Add(new TextLine(Math.Max(0, s - pad), Math.Min(h - 1, e + pad), bestL, bestR, bh));
+            // Colour of the line: majority of its stroke pixels.
+            int redCount = 0, total = 0;
+            for (int yy = s; yy <= e; yy++)
+                for (int x = bestL, p = yy * w + bestL; x <= bestR; x++, p++)
+                    if (stroke[p]) { total++; if (red[p]) redCount++; }
+
+            lines.Add(new TextLine(Math.Max(0, s - pad), Math.Min(h - 1, e + pad), bestL, bestR, bh,
+                IsRed: redCount * 2 > total));
         }
         return lines;
     }
 
     /// <summary>How strongly the pixel is system-message red or yellow rather than grey/brown (0–255).</summary>
-    private static byte KeyInk(int r, int g, int b)
+    private static byte KeyInk(int r, int g, int b, out bool isRed)
     {
         // Red text (R>160, G,B<90) scores ≥70 on the red term; game yellow (~235,185,50)
         // scores ~85–130 on the yellow term. Grey/white/brown scenery scores low on both.
-        int key = Math.Max(r - Math.Max(g, b), Math.Min(r, g) - b);
+        int redKey    = r - Math.Max(g, b);
+        int yellowKey = Math.Min(r, g) - b;
+        isRed = redKey > yellowKey;
+        int key = Math.Max(redKey, yellowKey);
         return (byte)Math.Clamp((key - 30) * 255 / 70, 0, 255);
     }
 

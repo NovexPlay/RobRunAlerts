@@ -103,9 +103,9 @@ all instructional text in the Setup panel and elsewhere for stale references.
 
 ## Capture and line detection — rules and calibration
 
-**Text colour never decides what a message is.** The user's rule: message type comes
-from the text only. Colour is used only inside `TesseractOcrEngine` to separate
-system-message letters (red OR yellow, one combined pass) from the scenery behind them.
+Red and yellow system text is read in one combined pass; colour separates the letters
+from the scenery, and each line also records whether it is mostly red (`OcrLine.IsRed`,
+majority of its stroke pixels; `ConfirmedLine.IsRed` = majority of reads).
 
 ### Capture region
 Chat box is in the **bottom-left** of the game window.
@@ -129,12 +129,13 @@ band. Coloured ink is clipped to the text's own extent. Regression captures live
 `screenshots/` (`*.png` = exact engine input at the region in force when saved; re-crop
 older ones to the current region before testing). Every line must read exactly.
 
-### Nothing is sent to Discord until the user defines the messages
-`MessageClassifier` (text-only rules) is the **only** path to Discord, and its rule
-list is **deliberately empty**. The user will define the alert, conflict and raid
-messages; add a rule only for exact text the user has confirmed. Never infer rules
-from colour or from messages seen in OCR Debug. Before this was enforced, every
-red-pixel OCR result was sent to Discord, including signs, noise and player chat.
+### What is sent to Discord — user-defined rules only
+`MessageClassifier` is the **only** path to Discord. Rules set by the user
+(2026-12-07, exact alert text not yet known): **any red line → Alert**, and **any line
+with a word starting "raid" → Alert**. Nothing else is sent (conflict messages are
+not defined yet). Only lines that pass the chat-format gate (`HH:MM …` or `… Chat`)
+are classified, so red scenery/noise isn't sent. Change rules only on the user's
+instruction — never infer them from OCR Debug output.
 
 ---
 
