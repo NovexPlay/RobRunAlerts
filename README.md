@@ -2,6 +2,8 @@
 
 Windows system tray app that monitors ROB RUN in-game chat via OCR and forwards raid and conflict alerts to Discord.
 
+Created by [novexplay.com](https://novexplay.com).
+
 **No server, no account, no login.** Just a bot token and a channel ID.
 
 ## How it works
@@ -41,13 +43,13 @@ Windows system tray app that monitors ROB RUN in-game chat via OCR and forwards 
 - No extra NuGet packages beyond the three listed in the .csproj
 
 ```
-RobRunAlertRelay.sln
+RobRunAlarmRelay.sln
 ```
 
 ## Project structure
 
 ```
-RobRunAlertRelay/
+RobRunAlarmRelay/
 ├── Models/
 │   ├── AlarmEvent.cs          Core event model (EventType enum, AlarmEvent record)
 │   ├── AppSettings.cs         All config — bot token, channel IDs, capture interval
@@ -70,7 +72,7 @@ RobRunAlertRelay/
 
 ## Configuration file
 
-Stored at `%LOCALAPPDATA%\RobRunAlertRelay\settings.json`.
+Stored at `%LOCALAPPDATA%\RobRunAlarmRelay\settings.json`.
 
 Key fields:
 - `BotToken` — Discord bot token
