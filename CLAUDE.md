@@ -7,7 +7,7 @@ Solution: `RobRunAlerts.sln`. Formerly "ROB RUN Alert Relay", then "Alarm Relay"
 2026-12-07); `AppSettings.DataDir` moves an old `%LOCALAPPDATA%\RobRunAlertRelay` or
 `RobRunAlarmRelay` folder to `RobRunAlerts` on first launch.
 GitHub: https://github.com/NovexPlay/RobRunAlerts
-Credit link in the sidebar footer: "Created by novexplay.com" → https://novexplay.com
+Credit link at the far right of the bottom status bar: "by novexplay.com" → https://novexplay.com
 
 ---
 
