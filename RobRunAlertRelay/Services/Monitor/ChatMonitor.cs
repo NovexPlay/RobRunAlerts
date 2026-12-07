@@ -141,8 +141,17 @@ public sealed class ChatMonitor : IDisposable
     {
         var ocr  = await _ocr.RecogniseAsync(strip, ct);
         var text = ocr.Text?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(text) || text.Length < 10)
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            OcrTextSampled?.Invoke("(no text)");
             return;
+        }
+        if (text.Length < 10)
+        {
+            OcrTextSampled?.Invoke(text);
+            return;
+        }
 
         // Yellow: dedup before classification so every distinct message logs once,
         // including unclassified ones (arrests, join/leave etc.)
