@@ -1,13 +1,26 @@
+using System.Buffers.Binary;
 using System.IO;
+using System.Text.RegularExpressions;
 using Tesseract;
-using Windows.Graphics.Imaging;
-using Windows.Storage.Streams;
 using RobRunAlertRelay.Services.Capture;
 
 namespace RobRunAlertRelay.Services.Ocr;
 
-public sealed class TesseractOcrEngine : IOcrEngine, IDisposable
+public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
 {
+    // Upscale factor applied to the ink map before thresholding. Interpolating the
+    // continuous ink map (not a binary image) gives smooth glyph edges.
+    private const int Scale  = 3;
+    // White margin around the image — Tesseract segments poorly when ink touches the edge.
+    private const int Border = 12;
+    private const int MaxDebugFiles = 60;
+
+    // Opt-in debug dump: create this folder and every OCR pass writes the raw strip,
+    // the image Tesseract actually saw, and the text it returned. Delete it to stop.
+    private static readonly string DebugDir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "RobRunAlertRelay", "ocr-debug");
+
     private readonly TesseractEngine _engine;
 
     public TesseractOcrEngine()
@@ -23,68 +36,177 @@ public sealed class TesseractOcrEngine : IOcrEngine, IDisposable
                 $"Tesseract init failed. Download eng.traineddata from " +
                 $"https://github.com/tesseract-ocr/tessdata_best and place it in: {tessDataPath}", ex);
         }
+        _engine.SetVariable("user_defined_dpi", "300");
     }
 
-    public async Task<OcrResult> RecogniseAsync(CapturedFrame frame, CancellationToken ct = default)
+    public Task<OcrResult> RecogniseAsync(CapturedFrame frame, TextColour colour, CancellationToken ct = default)
     {
-        var pixBytes = await PreprocessAsync(frame);
-
-        return await Task.Run(() =>
+        return Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
-            using var pix  = Pix.LoadFromMemory(pixBytes);
-            using var page = _engine.Process(pix, PageSegMode.SparseText);
-            var text = (page.GetText() ?? string.Empty).Trim().TrimEnd('\f');
-            float conf = string.IsNullOrWhiteSpace(text) ? 0f : page.GetMeanConfidence();
+            var bmp = Preprocess(frame, colour);
+
+            using var pix  = Pix.LoadFromMemory(bmp);
+            // SingleBlock keeps chat lines whole and in order. SparseText (previous setting)
+            // hunts for isolated fragments, which split messages into junk pieces.
+            using var page = _engine.Process(pix, PageSegMode.SingleBlock);
+            var text = Clean(page.GetText());
+            float conf = text.Length == 0 ? 0f : page.GetMeanConfidence();
+
+            if (Directory.Exists(DebugDir))
+                DumpDebug(frame, bmp, colour, text);
+
             return new OcrResult(text, conf);
         }, ct);
     }
 
-    private static async Task<byte[]> PreprocessAsync(CapturedFrame frame)
+    // ── Preprocessing ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Builds a black-on-white image containing only pixels that look like text of the
+    /// requested colour (plus near-white, which covers timestamps on the same line).
+    /// The chat box is semi-transparent, so a plain brightness threshold lets the game
+    /// world behind it bleed in and fattens glyphs until letters and words merge.
+    /// </summary>
+    private static byte[] Preprocess(CapturedFrame frame, TextColour colour)
     {
-        var src = frame.Data;
         int w = frame.Width, h = frame.Height;
+        var src = frame.Data; // BGRA
 
-        // Threshold + invert: use max(R,G,B) so white/yellow/red text all survive.
-        // Bright pixels (text) → 0 (black); dark pixels (background) → 255 (white).
-        // Tesseract's LSTM works best on dark text on a white background.
-        var thresh = new byte[src.Length];
-        for (int i = 0; i < src.Length; i += 4)
-        {
-            byte val = Math.Max(src[i + 2], Math.Max(src[i + 1], src[i])) > 80
-                ? (byte)0 : (byte)255;
-            thresh[i] = thresh[i + 1] = thresh[i + 2] = val;
-            thresh[i + 3] = 255;
-        }
+        var ink = new byte[w * h];
+        for (int p = 0, i = 0; p < ink.Length; p++, i += 4)
+            ink[p] = InkLevel(src[i + 2], src[i + 1], src[i], colour);
 
-        // Scale 2× with nearest-neighbour to preserve binary sharpness (no blurring grey).
-        int w2 = w * 2, h2 = h * 2;
-        var scaled = new byte[w2 * h2 * 4];
-        for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++)
+        int sw = w * Scale, sh = h * Scale;
+        int ow = sw + 2 * Border, oh = sh + 2 * Border;
+        var gray = new byte[ow * oh];
+        Array.Fill(gray, (byte)255);
+
+        for (int y = 0; y < sh; y++)
         {
-            byte val = thresh[(y * w + x) * 4];
-            for (int dy = 0; dy < 2; dy++)
-            for (int dx = 0; dx < 2; dx++)
+            float fy = (y + 0.5f) / Scale - 0.5f;
+            int   y0 = Math.Clamp((int)MathF.Floor(fy), 0, h - 1);
+            int   y1 = Math.Min(y0 + 1, h - 1);
+            float ty = Math.Clamp(fy - y0, 0f, 1f);
+            int   dstRow = (y + Border) * ow + Border;
+
+            for (int x = 0; x < sw; x++)
             {
-                int d = ((y * 2 + dy) * w2 + (x * 2 + dx)) * 4;
-                scaled[d] = scaled[d + 1] = scaled[d + 2] = val;
-                scaled[d + 3] = 255;
+                float fx = (x + 0.5f) / Scale - 0.5f;
+                int   x0 = Math.Clamp((int)MathF.Floor(fx), 0, w - 1);
+                int   x1 = Math.Min(x0 + 1, w - 1);
+                float tx = Math.Clamp(fx - x0, 0f, 1f);
+
+                float top = ink[y0 * w + x0] + (ink[y0 * w + x1] - ink[y0 * w + x0]) * tx;
+                float bot = ink[y1 * w + x0] + (ink[y1 * w + x1] - ink[y1 * w + x0]) * tx;
+                float v   = top + (bot - top) * ty;
+
+                gray[dstRow + x] = v >= 128f ? (byte)0 : (byte)255;
             }
         }
 
-        // Encode to BMP for Pix.LoadFromMemory().
-        using var stream = new InMemoryRandomAccessStream();
-        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.BmpEncoderId, stream);
-        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore,
-            (uint)w2, (uint)h2, 96, 96, scaled);
-        await encoder.FlushAsync();
+        return EncodeBmp(gray, ow, oh, bytesPerPixel: 1);
+    }
 
-        using var reader = new DataReader(stream.GetInputStreamAt(0));
-        await reader.LoadAsync((uint)stream.Size);
-        var bytes = new byte[stream.Size];
-        reader.ReadBytes(bytes);
-        return bytes;
+    /// <summary>0 = background, 255 = definitely text.</summary>
+    private static byte InkLevel(int r, int g, int b, TextColour colour)
+    {
+        // Colour key: how strongly the pixel is the target hue rather than grey/brown.
+        // Red text (R>160, G,B<90) scores ≥70; yellow text scores ~100+; background ~0.
+        int key    = colour == TextColour.Red ? r - Math.Max(g, b) : Math.Min(r, g) - b;
+        int keyInk = (key - 30) * 255 / 70;
+
+        // Near-white, low-saturation pixels (timestamps). Mid-grey scenery stays below 140.
+        int min = Math.Min(r, Math.Min(g, b));
+        int max = Math.Max(r, Math.Max(g, b));
+        int whiteInk = max - min < 60 ? (min - 140) * 255 / 60 : 0;
+
+        return (byte)Math.Clamp(Math.Max(keyInk, whiteInk), 0, 255);
+    }
+
+    // ── Post-processing ─────────────────────────────────────────────────────
+
+    private static string Clean(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+
+        var lines = raw.Split('\n')
+            .Select(l => l.Trim().TrimEnd('\f'))
+            // Drop specks Tesseract read as lone punctuation ("-", ":]", "&").
+            .Where(l => l.Count(char.IsLetterOrDigit) >= 2);
+
+        var text = string.Join("\n", lines);
+        // "21.35" / "21;35" / "21 35" at the start of a line → "21:35"
+        return TimestampSeparator().Replace(text, "$1:$2");
+    }
+
+    [GeneratedRegex(@"(?m)^(\d{2})[^\d:\w]{1,3}(\d{2})\b")]
+    private static partial Regex TimestampSeparator();
+
+    // ── Debug dump ───────────────────────────────────────────────────────────
+
+    private static void DumpDebug(CapturedFrame frame, byte[] processedBmp, TextColour colour, string text)
+    {
+        try
+        {
+            var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff");
+            var stem  = Path.Combine(DebugDir, $"{stamp}-{colour.ToString().ToLowerInvariant()}");
+            File.WriteAllBytes(stem + "-raw.bmp", EncodeBmp(frame.Data, frame.Width, frame.Height, bytesPerPixel: 4));
+            File.WriteAllBytes(stem + "-ocr.bmp", processedBmp);
+            File.WriteAllText(stem + ".txt", text);
+
+            foreach (var old in new DirectoryInfo(DebugDir).GetFiles()
+                         .OrderByDescending(f => f.Name).Skip(MaxDebugFiles))
+                old.Delete();
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>
+    /// Encodes a 24-bit bottom-up BMP tagged at 300 DPI. Source is either 8-bit grey
+    /// (bytesPerPixel = 1) or BGRA (bytesPerPixel = 4).
+    /// </summary>
+    private static byte[] EncodeBmp(byte[] px, int w, int h, int bytesPerPixel)
+    {
+        const int headerSize = 54;
+        const int ppm300Dpi  = 11811;
+        int stride   = (w * 3 + 3) & ~3;
+        int dataSize = stride * h;
+        var bmp      = new byte[headerSize + dataSize];
+        var span     = bmp.AsSpan();
+
+        bmp[0] = (byte)'B'; bmp[1] = (byte)'M';
+        BinaryPrimitives.WriteInt32LittleEndian(span[2..],  bmp.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(span[10..], headerSize);
+        BinaryPrimitives.WriteInt32LittleEndian(span[14..], 40);
+        BinaryPrimitives.WriteInt32LittleEndian(span[18..], w);
+        BinaryPrimitives.WriteInt32LittleEndian(span[22..], h);
+        BinaryPrimitives.WriteInt16LittleEndian(span[26..], 1);
+        BinaryPrimitives.WriteInt16LittleEndian(span[28..], 24);
+        BinaryPrimitives.WriteInt32LittleEndian(span[34..], dataSize);
+        BinaryPrimitives.WriteInt32LittleEndian(span[38..], ppm300Dpi);
+        BinaryPrimitives.WriteInt32LittleEndian(span[42..], ppm300Dpi);
+
+        for (int y = 0; y < h; y++)
+        {
+            int dst = headerSize + (h - 1 - y) * stride;
+            int src = y * w * bytesPerPixel;
+            for (int x = 0; x < w; x++, dst += 3, src += bytesPerPixel)
+            {
+                if (bytesPerPixel == 1)
+                {
+                    bmp[dst] = bmp[dst + 1] = bmp[dst + 2] = px[src];
+                }
+                else
+                {
+                    bmp[dst]     = px[src];
+                    bmp[dst + 1] = px[src + 1];
+                    bmp[dst + 2] = px[src + 2];
+                }
+            }
+        }
+        return bmp;
     }
 
     public void Dispose() => _engine.Dispose();

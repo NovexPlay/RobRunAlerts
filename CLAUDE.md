@@ -25,6 +25,17 @@ Invoke-WebRequest `
 
 The file (~94 MB) is gitignored. Source: `tessdata_best` for maximum accuracy.
 
+### OCR preprocessing / debugging
+`TesseractOcrEngine` keys on the text colour (red or yellow pass, plus near-white for
+timestamps) instead of a brightness threshold — the chat box is semi-transparent, so
+brightness lets the game world bleed in and merges letters. Page seg mode is SingleBlock.
+
+To see what Tesseract actually receives, create
+`%LOCALAPPDATA%\RobRunAlertRelay\ocr-debug\`. While it exists, each OCR pass writes
+`*-raw.bmp` (captured strip), `*-ocr.bmp` (preprocessed image) and `*.txt` (result);
+the newest 60 files are kept. Delete the folder to stop. Ask for these files before
+tuning thresholds — do not tune blind.
+
 ---
 
 ## Before making any change

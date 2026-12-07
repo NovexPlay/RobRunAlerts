@@ -20,7 +20,7 @@ public sealed partial class WindowsOcrEngine : IOcrEngine
                       "No OCR language pack available. Install English from Windows language settings.");
     }
 
-    public async Task<OcrResult> RecogniseAsync(CapturedFrame frame, CancellationToken ct = default)
+    public async Task<OcrResult> RecogniseAsync(CapturedFrame frame, TextColour colour, CancellationToken ct = default)
     {
         var bitmap = await FrameToSoftwareBitmapAsync(frame);
         var result = await _engine.RecognizeAsync(bitmap).AsTask(ct);

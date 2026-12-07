@@ -139,7 +139,7 @@ public sealed class ChatMonitor : IDisposable
 
     private async Task ProcessColourAsync(CapturedFrame strip, bool isYellow, int pixelCount, CancellationToken ct)
     {
-        var ocr  = await _ocr.RecogniseAsync(strip, ct);
+        var ocr  = await _ocr.RecogniseAsync(strip, isYellow ? TextColour.Yellow : TextColour.Red, ct);
         var text = ocr.Text?.Trim() ?? string.Empty;
 
         if (string.IsNullOrWhiteSpace(text) || text.Length < 10)
