@@ -25,7 +25,7 @@ public partial class App : Application
 
         _monitor = new ChatMonitor(
             new WindowsCaptureService(settings),
-            new WindowsOcrEngine(),
+            new TesseractOcrEngine(),
             new DedupCache(),
             _discord,
             settings);

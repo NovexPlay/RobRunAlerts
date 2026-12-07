@@ -17,3 +17,6 @@
 **/settings.json
 
 node_modules/
+
+# Tesseract language data — large binary, download separately (see CLAUDE.md)
+**/tessdata/*.traineddata
