@@ -15,3 +15,5 @@
 
 # Settings (contains bot token)
 **/settings.json
+
+node_modules/
