@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ROB RUN Alert Relay"
-        Width="520" Height="560"
-        MinWidth="400" MinHeight="360"
+        Width="560" Height="640"
+        MinWidth="420" MinHeight="420"
         WindowStartupLocation="CenterScreen">
 
     <DockPanel Margin="12">
@@ -17,9 +17,9 @@
 
         <!-- Action buttons -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-            <Button Content="{Binding IsMonitoring, StringFormat='{}Monitoring: {0}'}"
+            <Button Content="{Binding MonitorButtonLabel}"
                     Command="{Binding ToggleMonitoringCommand}"
-                    Padding="12,6" Margin="0,0,6,0"/>
+                    Padding="12,6" Margin="0,0,6,0" MinWidth="120"/>
             <Button Content="Settings"
                     Command="{Binding OpenSettingsCommand}"
                     Padding="12,6"/>
@@ -31,19 +31,37 @@
             </TextBlock>
         </StackPanel>
 
+        <!-- OCR preview -->
+        <GroupBox DockPanel.Dock="Top" Header="OCR preview (last scan)" Margin="0,0,0,8" Height="160">
+            <Grid>
+                <TextBox Text="{Binding LastOcrText, Mode=OneWay}"
+                         IsReadOnly="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         FontFamily="Consolas" FontSize="11"
+                         Background="#F8F8F8" BorderThickness="0"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom" Margin="0,0,4,4">
+                    <Button Content="Copy" Padding="8,2" Margin="0,0,4,0"
+                            Command="{Binding CopyOcrCommand}"/>
+                    <ToggleButton Content="Freeze" Padding="8,2"
+                                  IsChecked="{Binding OcrFrozen}"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+
         <!-- Recent detections -->
         <GroupBox Header="Recent detections" DockPanel.Dock="Top">
             <ListView ItemsSource="{Binding RecentEvents}" SelectionMode="Single">
                 <ListView.View>
                     <GridView>
-                        <GridViewColumn Header="Time"     Width="75"
+                        <GridViewColumn Header="Time"     Width="70"
                             DisplayMemberBinding="{Binding ObservedAtUtc,
                                 StringFormat=HH:mm:ss}"/>
-                        <GridViewColumn Header="Type"     Width="85"
+                        <GridViewColumn Header="Type"     Width="80"
                             DisplayMemberBinding="{Binding EventType}"/>
-                        <GridViewColumn Header="Player"   Width="130"
+                        <GridViewColumn Header="Player"   Width="120"
                             DisplayMemberBinding="{Binding TargetNickname}"/>
-                        <GridViewColumn Header="Location" Width="130"
+                        <GridViewColumn Header="Location" Width="140"
                             DisplayMemberBinding="{Binding Location}"/>
                     </GridView>
                 </ListView.View>

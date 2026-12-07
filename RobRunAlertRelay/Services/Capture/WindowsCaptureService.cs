@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using Windows.Graphics.Imaging;
+using RobRunAlertRelay.Models;
 
 namespace RobRunAlertRelay.Services.Capture;
 
@@ -7,56 +7,75 @@ public sealed class WindowsCaptureService : ICaptureService
 {
     private const string GameWindowTitle = "ROB RUN";
 
+    private readonly AppSettings _settings;
+
+    public WindowsCaptureService(AppSettings settings) => _settings = settings;
+
     public bool IsGameWindowFound => FindGameWindow() != IntPtr.Zero;
     public string? DetectedProfile => IsGameWindowFound ? GameWindowTitle : null;
 
     public Task<CapturedFrame?> CaptureAsync(CancellationToken ct = default)
     {
         var hwnd = FindGameWindow();
-        if (hwnd == IntPtr.Zero)
-            return Task.FromResult<CapturedFrame?>(null);
+        if (hwnd == IntPtr.Zero) return Task.FromResult<CapturedFrame?>(null);
 
-        var frame = CaptureWindow(hwnd);
+        var frame = CaptureWindow(hwnd, _settings);
         return Task.FromResult(frame);
     }
 
-    private static CapturedFrame? CaptureWindow(IntPtr hwnd)
+    private static CapturedFrame? CaptureWindow(IntPtr hwnd, AppSettings s)
     {
         GetWindowRect(hwnd, out RECT rect);
-        int width  = rect.Right  - rect.Left;
-        int height = rect.Bottom - rect.Top;
-        if (width <= 0 || height <= 0) return null;
+        int winW = rect.Right  - rect.Left;
+        int winH = rect.Bottom - rect.Top;
+        if (winW <= 0 || winH <= 0) return null;
+
+        // Apply percentage-based chat crop — scales to any resolution
+        int cropX = (int)(winW * s.ChatLeft);
+        int cropY = (int)(winH * s.ChatTop);
+        int cropW = (int)(winW * s.ChatWidth);
+        int cropH = (int)(winH * s.ChatHeight);
+        cropW = Math.Max(1, Math.Min(cropW, winW - cropX));
+        cropH = Math.Max(1, Math.Min(cropH, winH - cropY));
 
         IntPtr screenDC = GetDC(IntPtr.Zero);
         IntPtr memDC    = CreateCompatibleDC(screenDC);
-        IntPtr hBitmap  = CreateCompatibleBitmap(screenDC, width, height);
+        IntPtr hBitmap  = CreateCompatibleBitmap(screenDC, winW, winH);
         IntPtr old      = SelectObject(memDC, hBitmap);
 
-        // PW_RENDERFULLCONTENT (0x2) works for DirectX windows
-        PrintWindow(hwnd, memDC, 0x2);
+        PrintWindow(hwnd, memDC, 0x2); // PW_RENDERFULLCONTENT
+
+        // Create a second DC/bitmap just for the cropped region
+        IntPtr cropDC     = CreateCompatibleDC(screenDC);
+        IntPtr cropBitmap = CreateCompatibleBitmap(screenDC, cropW, cropH);
+        IntPtr oldCrop    = SelectObject(cropDC, cropBitmap);
+        BitBlt(cropDC, 0, 0, cropW, cropH, memDC, cropX, cropY, 0x00CC0020); // SRCCOPY
 
         var info = new BITMAPINFO();
         info.bmiHeader.biSize        = Marshal.SizeOf<BITMAPINFOHEADER>();
-        info.bmiHeader.biWidth       = width;
-        info.bmiHeader.biHeight      = -height; // top-down
+        info.bmiHeader.biWidth       = cropW;
+        info.bmiHeader.biHeight      = -cropH; // top-down
         info.bmiHeader.biPlanes      = 1;
         info.bmiHeader.biBitCount    = 32;
-        info.bmiHeader.biCompression = 0; // BI_RGB
+        info.bmiHeader.biCompression = 0;
 
-        var pixels = new byte[width * height * 4];
-        GetDIBits(memDC, hBitmap, 0, (uint)height, pixels, ref info, 0);
+        var pixels = new byte[cropW * cropH * 4];
+        GetDIBits(cropDC, cropBitmap, 0, (uint)cropH, pixels, ref info, 0);
 
-        SelectObject(memDC, old);
+        SelectObject(cropDC,  oldCrop);
+        SelectObject(memDC,   old);
+        DeleteObject(cropBitmap);
+        DeleteDC(cropDC);
         DeleteObject(hBitmap);
         DeleteDC(memDC);
         ReleaseDC(IntPtr.Zero, screenDC);
 
-        return new CapturedFrame(pixels, width, height);
+        return new CapturedFrame(pixels, cropW, cropH);
     }
 
     public void Dispose() { }
 
-    // ── P/Invoke ────────────────────────────────────────────────────────────
+    // ── P/Invoke ─────────────────────────────────────────────────────────────
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr FindWindow(string? lpClassName, string lpWindowName);
@@ -87,6 +106,10 @@ public sealed class WindowsCaptureService : ICaptureService
 
     [DllImport("gdi32.dll")]
     private static extern bool DeleteDC(IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    private static extern bool BitBlt(IntPtr hdc, int nXDest, int nYDest, int nWidth, int nHeight,
+        IntPtr hdcSrc, int nXSrc, int nYSrc, uint dwRop);
 
     [DllImport("gdi32.dll")]
     private static extern int GetDIBits(IntPtr hdc, IntPtr hbmp, uint uStartScan, uint cScanLines,

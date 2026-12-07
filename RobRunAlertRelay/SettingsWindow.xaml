@@ -1,7 +1,7 @@
 <Window x:Class="RobRunAlertRelay.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Settings" Width="460" Height="480"
+        Title="Settings" Width="480" Height="560"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize">
     <Grid Margin="16">
@@ -14,7 +14,8 @@
         <TextBlock Grid.Row="0" Text="ROB RUN Alert Relay — Settings"
                    FontWeight="SemiBold" Margin="0,0,0,12"/>
 
-        <StackPanel Grid.Row="1">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
 
             <!-- Bot token -->
             <TextBlock Text="Discord Bot Token" Margin="0,0,0,2"/>
@@ -50,7 +51,7 @@
                           Content="Enabled" VerticalAlignment="Center"/>
             </Grid>
 
-            <Grid Margin="0,0,0,12">
+            <Grid Margin="0,0,0,6">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="110"/>
                     <ColumnDefinition Width="*"/>
@@ -62,6 +63,18 @@
                           Content="Enabled" VerticalAlignment="Center"/>
             </Grid>
 
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="80"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Conflict" VerticalAlignment="Center"/>
+                <TextBox  Grid.Column="1" x:Name="ConflictChannelBox" Margin="8,0"/>
+                <CheckBox Grid.Column="2" x:Name="ConflictEnabledBox"
+                          Content="Enabled" VerticalAlignment="Center"/>
+            </Grid>
+
             <Separator Margin="0,0,0,12"/>
 
             <!-- Capture settings -->
@@ -69,31 +82,32 @@
 
             <Grid Margin="0,0,0,6">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="160"/>
-                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="180"/>
+                    <ColumnDefinition Width="70"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="Screenshot interval (ms)" VerticalAlignment="Center"/>
                 <TextBox   Grid.Column="1" x:Name="PollIntervalBox" Margin="8,0,0,0"/>
-                <TextBlock Grid.Column="2" Text="  (200–2000 recommended)"
+                <TextBlock Grid.Column="2" Text="  200–2000 recommended"
                            Foreground="Gray" VerticalAlignment="Center" FontSize="11"/>
             </Grid>
 
             <Grid Margin="0,0,0,6">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="160"/>
-                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="180"/>
+                    <ColumnDefinition Width="70"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="Min OCR confidence (0–1)" VerticalAlignment="Center"/>
                 <TextBox   Grid.Column="1" x:Name="OcrConfidenceBox" Margin="8,0,0,0"/>
-                <TextBlock Grid.Column="2" Text="  (0 = accept all results)"
+                <TextBlock Grid.Column="2" Text="  0 = accept all"
                            Foreground="Gray" VerticalAlignment="Center" FontSize="11"/>
             </Grid>
 
         </StackPanel>
+        </ScrollViewer>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
             <Button Content="Save"   Width="80" Margin="0,0,8,0" Click="Save_Click"/>
             <Button Content="Cancel" Width="80" Click="Cancel_Click"/>
         </StackPanel>

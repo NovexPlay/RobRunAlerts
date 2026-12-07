@@ -6,9 +6,9 @@ public static class MessageFormatter
 {
     public static string Format(AlarmEvent ev)
     {
-        var time = ev.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss");
+        var time   = ev.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss");
         var player = ev.TargetNickname ?? "Unknown";
-        var loc = ev.Location ?? "Unknown";
+        var loc    = ev.Location       ?? "Unknown";
 
         return ev.EventType switch
         {
@@ -28,6 +28,10 @@ public static class MessageFormatter
                 "⚠️ **ROB RUN — RAID DETECTED AT YOUR LOCATION**",
                 $"Player: {player}",
                 $"Location: {loc}",
+                $"Detected: {time}"),
+
+            EventType.Conflict => string.Join("\n",
+                "⚔️ **ROB RUN — CONFLICT START FOR DISTRICTS**",
                 $"Detected: {time}"),
 
             _ => $"ℹ️ **ROB RUN — ALARM**\nDetected: {time}\n{ev.RawText}"

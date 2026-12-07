@@ -9,26 +9,41 @@ public sealed class AppSettings
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "RobRunAlertRelay", "settings.json");
 
-    public string BotToken          { get; set; } = string.Empty;
+    // ── Discord ──────────────────────────────────────────────────────────────
+    public string BotToken            { get; set; } = string.Empty;
 
-    public string PersonalChannelId { get; set; } = string.Empty;
-    public string ClanChannelId     { get; set; } = string.Empty;
-    public string LocationChannelId { get; set; } = string.Empty;
+    public string PersonalChannelId   { get; set; } = string.Empty;
+    public string ClanChannelId       { get; set; } = string.Empty;
+    public string LocationChannelId   { get; set; } = string.Empty;
+    public string ConflictChannelId   { get; set; } = string.Empty;
 
-    public bool PersonalEnabled     { get; set; } = true;
-    public bool ClanEnabled         { get; set; } = true;
-    public bool LocationEnabled     { get; set; } = true;
+    public bool PersonalEnabled       { get; set; } = true;
+    public bool ClanEnabled           { get; set; } = true;
+    public bool LocationEnabled       { get; set; } = true;
+    public bool ConflictEnabled       { get; set; } = true;
 
-    public int   PollIntervalMs     { get; set; } = 500;
-    public float OcrMinConfidence   { get; set; } = 0.5f;
-    public bool  MinimizeToTray     { get; set; } = true;
-    public bool  StartWithWindows   { get; set; } = false;
+    // ── Capture ──────────────────────────────────────────────────────────────
+    public int   PollIntervalMs       { get; set; } = 500;
+    public float OcrMinConfidence     { get; set; } = 0f;
 
+    // Chat region as fractions of the game window (0.0–1.0).
+    // Derived from 4K screenshot analysis — scales to any resolution automatically.
+    public float ChatLeft             { get; set; } = 0.00f;
+    public float ChatTop              { get; set; } = 0.38f;
+    public float ChatWidth            { get; set; } = 0.22f;
+    public float ChatHeight           { get; set; } = 0.25f;
+
+    // ── App behaviour ────────────────────────────────────────────────────────
+    public bool MinimizeToTray        { get; set; } = true;
+    public bool StartWithWindows      { get; set; } = false;
+
+    // ── Derived ──────────────────────────────────────────────────────────────
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(BotToken) &&
-        (!PersonalEnabled || !string.IsNullOrWhiteSpace(PersonalChannelId)) &&
-        (!ClanEnabled     || !string.IsNullOrWhiteSpace(ClanChannelId))     &&
-        (!LocationEnabled || !string.IsNullOrWhiteSpace(LocationChannelId));
+        (!PersonalEnabled  || !string.IsNullOrWhiteSpace(PersonalChannelId))  &&
+        (!ClanEnabled      || !string.IsNullOrWhiteSpace(ClanChannelId))      &&
+        (!LocationEnabled  || !string.IsNullOrWhiteSpace(LocationChannelId))  &&
+        (!ConflictEnabled  || !string.IsNullOrWhiteSpace(ConflictChannelId));
 
     public static AppSettings Load()
     {

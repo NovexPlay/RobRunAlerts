@@ -23,6 +23,7 @@ public sealed class ChatMonitor : IDisposable
 
     public event Action<AlarmEvent>? EventDetected;
     public event Action<string>?     StatusChanged;
+    public event Action<string>?     OcrTextSampled;
 
     public ChatMonitor(
         ICaptureService capture,
@@ -71,6 +72,11 @@ public sealed class ChatMonitor : IDisposable
                 }
 
                 var ocr = await _ocr.RecogniseAsync(frame, ct);
+
+                // Broadcast raw OCR text for the debug preview panel
+                if (!string.IsNullOrWhiteSpace(ocr.Text))
+                    OcrTextSampled?.Invoke(ocr.Text);
+
                 if (ocr.Confidence < _settings.OcrMinConfidence)
                 {
                     await Task.Delay(_settings.PollIntervalMs, ct);
@@ -95,11 +101,6 @@ public sealed class ChatMonitor : IDisposable
                 await SendToDiscordAsync(ev, ct);
             }
             catch (OperationCanceledException) { break; }
-            catch (NotImplementedException)
-            {
-                StatusChanged?.Invoke("Capture/OCR not yet implemented — awaiting Phase 1 screenshots.");
-                await Task.Delay(5000, ct);
-            }
             catch (Exception ex)
             {
                 StatusChanged?.Invoke($"Error: {ex.Message}");
@@ -117,6 +118,7 @@ public sealed class ChatMonitor : IDisposable
             EventType.Personal => _settings.PersonalEnabled ? _settings.PersonalChannelId : null,
             EventType.Clan     => _settings.ClanEnabled     ? _settings.ClanChannelId     : null,
             EventType.Location => _settings.LocationEnabled ? _settings.LocationChannelId : null,
+            EventType.Conflict => _settings.ConflictEnabled ? _settings.ConflictChannelId : null,
             _                  => null
         };
 

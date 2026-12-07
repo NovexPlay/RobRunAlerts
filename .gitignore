@@ -1,41 +1,17 @@
-node_modules/
-dist/
-.env
-*.env.local
-*.bak
+# Build output
+**/bin/
+**/obj/
 
-# pnpm
-.pnpm-store/
-
-# TypeScript
-*.tsbuildinfo
-
-# Logs
-*.log
-logs/
-
-# DB
-*.db
-*.sqlite
-
-# OS
-.DS_Store
-Thumbs.db
-
-# IDE
-.idea/
-.vscode/settings.json
-*.suo
+# Visual Studio
+.vs/
 *.user
+*.suo
+*.userosscache
+*.sln.docstates
 
-# Windows client build output
-apps/windows-client/**/bin/
-apps/windows-client/**/obj/
+# Screenshots — keep the directory, ignore the actual image files
+# (tracked separately; remove this line if you want screenshots in git)
+# screenshots/
 
-# Test fixtures — real screenshots may contain private info; keep out of VCS
-tests/fixtures/real/
-
-# Secrets
-*.pem
-*.key
-*.p12
+# Settings (contains bot token)
+**/settings.json

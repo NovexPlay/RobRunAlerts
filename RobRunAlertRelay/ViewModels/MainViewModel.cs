@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RobRunAlertRelay.Models;
@@ -16,17 +17,25 @@ public sealed partial class MainViewModel : ViewModelBase
         _settings = settings;
         _monitor  = monitor;
 
-        _monitor.EventDetected += OnEventDetected;
-        _monitor.StatusChanged += OnStatusChanged;
+        _monitor.EventDetected  += OnEventDetected;
+        _monitor.StatusChanged  += OnStatusChanged;
+        _monitor.OcrTextSampled += OnOcrTextSampled;
 
         IsConfigured = settings.IsConfigured;
     }
 
     [ObservableProperty] private bool   _isMonitoring;
     [ObservableProperty] private bool   _isConfigured;
-    [ObservableProperty] private string _statusText = "Ready.";
+    [ObservableProperty] private string _statusText      = "Ready.";
+    [ObservableProperty] private string _lastOcrText     = string.Empty;
+    [ObservableProperty] private bool   _ocrFrozen;
 
-    public ObservableCollection<EventHistoryItem> RecentEvents { get; } = [];
+    public string MonitorButtonLabel => IsMonitoring ? "⏹ Stop Monitoring" : "▶ Start Monitoring";
+
+    partial void OnIsMonitoringChanged(bool value)
+        => OnPropertyChanged(nameof(MonitorButtonLabel));
+
+    public ObservableCollection<AlarmEvent> RecentEvents { get; } = [];
 
     [RelayCommand]
     private void ToggleMonitoring()
@@ -57,19 +66,29 @@ public sealed partial class MainViewModel : ViewModelBase
         IsConfigured = _settings.IsConfigured;
     }
 
+    [RelayCommand]
+    private void CopyOcr()
+    {
+        if (!string.IsNullOrWhiteSpace(LastOcrText))
+            Clipboard.SetText(LastOcrText);
+    }
+
+    private void OnOcrTextSampled(string text)
+    {
+        if (OcrFrozen) return;
+        Application.Current.Dispatcher.Invoke(() => LastOcrText = text);
+    }
+
     private void OnEventDetected(AlarmEvent ev)
     {
-        App.Current.Dispatcher.Invoke(() =>
+        Application.Current.Dispatcher.Invoke(() =>
         {
-            RecentEvents.Insert(0, new EventHistoryItem(
-                ev.EventId, ev.EventType, ev.TargetNickname,
-                ev.Location, ev.ObservedAtUtc, EventState.Sent));
-
+            RecentEvents.Insert(0, ev);
             while (RecentEvents.Count > 50)
                 RecentEvents.RemoveAt(RecentEvents.Count - 1);
         });
     }
 
     private void OnStatusChanged(string message)
-        => App.Current.Dispatcher.Invoke(() => StatusText = message);
+        => Application.Current.Dispatcher.Invoke(() => StatusText = message);
 }

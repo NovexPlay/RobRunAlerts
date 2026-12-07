@@ -13,8 +13,8 @@ namespace RobRunAlertRelay;
 
 public partial class App : Application
 {
-    private TaskbarIcon?  _trayIcon;
-    private ChatMonitor?  _monitor;
+    private TaskbarIcon?   _trayIcon;
+    private ChatMonitor?   _monitor;
     private DiscordClient? _discord;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -25,7 +25,7 @@ public partial class App : Application
         _discord = new DiscordClient(settings.BotToken);
 
         _monitor = new ChatMonitor(
-            new WindowsCaptureService(),
+            new WindowsCaptureService(settings),
             new WindowsOcrEngine(),
             new RobRunParser(),
             new DedupCache(),
@@ -50,11 +50,7 @@ public partial class App : Application
 
         toggle.SetBinding(
             System.Windows.Controls.HeaderedItemsControl.HeaderProperty,
-            new System.Windows.Data.Binding(nameof(vm.IsMonitoring))
-            {
-                Source = vm,
-                Converter = new BoolToStringConverter("Stop Monitoring", "Start Monitoring")
-            });
+            new System.Windows.Data.Binding(nameof(vm.MonitorButtonLabel)) { Source = vm });
 
         open.Click   += (_, _) => ShowWindow(window);
         toggle.Click += (_, _) => vm.ToggleMonitoringCommand.Execute(null);
