@@ -188,27 +188,14 @@ public sealed class ChatMonitor : IDisposable
 
     private static EventType? ClassifyRed(string text)
     {
-        // Require a game timestamp (HH:MM) — all chat messages include one.
-        if (!GameTimePattern.IsMatch(text))
-            return null;
-
-        // Only relay known red message types — do not send arbitrary chat dumps to Discord.
-        if (text.Contains("Bank Vault", StringComparison.OrdinalIgnoreCase))
-            return EventType.Alert;
-
+        // OCR calibration phase — no Discord relay yet.
+        // Patterns will be added once exact message text is confirmed in OCR Debug.
         return null;
     }
 
-    // Yellow system message classifier — only known types are relayed.
-    // Add patterns here as more message types are identified in OCR Debug.
-    private static EventType? ClassifyYellow(string text)
-    {
-        if (text.Contains("Conflict Start", StringComparison.OrdinalIgnoreCase))
-            return EventType.Conflict;
-
-        // Other yellow system messages (arrests, join/leave) — visible in OCR Debug, not relayed
-        return null;
-    }
+    // Yellow system message classifier — no Discord relay yet.
+    // Patterns will be added once exact message text is confirmed in OCR Debug.
+    private static EventType? ClassifyYellow(string text) => null;
 
     private static string ChannelLabel(string name, string fallback)
         => string.IsNullOrWhiteSpace(name) ? fallback : $"#{name}";
