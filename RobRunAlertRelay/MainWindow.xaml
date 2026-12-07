@@ -577,18 +577,18 @@
             <!-- ── Settings panel ── -->
             <ScrollViewer x:Name="SettingsPanel" Grid.Row="0"
                           Visibility="Collapsed"
-                          VerticalScrollBarVisibility="Auto" Margin="20">
+                          VerticalScrollBarVisibility="Hidden" Margin="20">
                 <StackPanel MaxWidth="460" HorizontalAlignment="Left">
                     <TextBlock Text="Settings" FontSize="14" FontWeight="SemiBold"
                                Foreground="#E6EDF3" Margin="0,0,0,16"/>
 
-                    <!-- Bot token -->
+                    <!-- Card 1: Connection (token + server in one card) -->
                     <Border Background="#161B22" BorderBrush="#21262D" BorderThickness="1"
-                            CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                            CornerRadius="8" Padding="16,14" Margin="0,0,0,10">
                         <StackPanel>
                             <TextBlock Text="BOT TOKEN" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="#484F58" Margin="0,0,0,10"/>
-                            <Grid Margin="0,0,0,6">
+                                       Foreground="#484F58" Margin="0,0,0,8"/>
+                            <Grid Margin="0,0,0,4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
@@ -601,99 +601,104 @@
                                         Click="LoadServers_Click"/>
                             </Grid>
                             <TextBlock x:Name="LoadStatusText" Foreground="#484F58"
-                                       FontSize="11" TextWrapping="Wrap"/>
+                                       FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                            <Border Height="1" Background="#21262D" Margin="0,0,0,12"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Server" FontSize="12" Foreground="#8B949E"
+                                           VerticalAlignment="Center"/>
+                                <ComboBox x:Name="GuildBox" Grid.Column="1"
+                                          Style="{StaticResource DarkCombo}"
+                                          DisplayMemberPath="Name" IsEnabled="False"
+                                          SelectionChanged="GuildBox_SelectionChanged"/>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
-                    <!-- Server -->
+                    <!-- Card 2: Channels -->
                     <Border Background="#161B22" BorderBrush="#21262D" BorderThickness="1"
-                            CornerRadius="8" Padding="14" Margin="0,0,0,10">
-                        <StackPanel>
-                            <TextBlock Text="SERVER" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="#484F58" Margin="0,0,0,10"/>
-                            <ComboBox x:Name="GuildBox" Style="{StaticResource DarkCombo}"
-                                      DisplayMemberPath="Name" IsEnabled="False"
-                                      SelectionChanged="GuildBox_SelectionChanged"/>
-                        </StackPanel>
-                    </Border>
+                            CornerRadius="8" Padding="16,14" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="68"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="46"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="10"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="1"/>
+                                <RowDefinition Height="10"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-                    <!-- Channels -->
-                    <Border Background="#161B22" BorderBrush="#21262D" BorderThickness="1"
-                            CornerRadius="8" Padding="14" Margin="0,0,0,10">
-                        <StackPanel>
-                            <TextBlock Text="CHANNELS" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="#484F58" Margin="0,0,0,14"/>
+                            <!-- Column headers -->
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="CHANNEL"
+                                       FontSize="10" FontWeight="SemiBold" Foreground="#484F58"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="ON"
+                                       FontSize="10" FontWeight="SemiBold" Foreground="#484F58"
+                                       HorizontalAlignment="Center"/>
+
                             <!-- Alert row -->
-                            <Grid Margin="0,0,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" MinWidth="64"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Alert" FontSize="12.5"
-                                           Foreground="#E6EDF3" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <ComboBox x:Name="AlertChannelBox" Grid.Column="1"
-                                          Style="{StaticResource DarkCombo}"
-                                          DisplayMemberPath="Name" IsEnabled="False"
-                                          SelectionChanged="ChannelBox_SelectionChanged"/>
-                                <CheckBox x:Name="AlertEnabledBox" Grid.Column="2"
-                                          Style="{StaticResource ToggleSwitch}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0"
-                                          Checked="AutoSave_Toggle" Unchecked="AutoSave_Toggle"/>
-                            </Grid>
-                            <Border Height="1" Background="#21262D" Margin="0,12,0,12"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Alert"
+                                       FontSize="12.5" Foreground="#E6EDF3" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="AlertChannelBox" Grid.Row="2" Grid.Column="1"
+                                      Style="{StaticResource DarkCombo}"
+                                      DisplayMemberPath="Name" IsEnabled="False"
+                                      SelectionChanged="ChannelBox_SelectionChanged"/>
+                            <CheckBox x:Name="AlertEnabledBox" Grid.Row="2" Grid.Column="2"
+                                      Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Checked="AutoSave_Toggle" Unchecked="AutoSave_Toggle"/>
+
+                            <!-- Divider -->
+                            <Border Grid.Row="3" Grid.ColumnSpan="3" Background="#21262D"/>
+
                             <!-- Conflict row -->
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" MinWidth="64"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Conflict" FontSize="12.5"
-                                           Foreground="#E6EDF3" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <ComboBox x:Name="ConflictChannelBox" Grid.Column="1"
-                                          Style="{StaticResource DarkCombo}"
-                                          DisplayMemberPath="Name" IsEnabled="False"
-                                          SelectionChanged="ChannelBox_SelectionChanged"/>
-                                <CheckBox x:Name="ConflictEnabledBox" Grid.Column="2"
-                                          Style="{StaticResource ToggleSwitch}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0"
-                                          Checked="AutoSave_Toggle" Unchecked="AutoSave_Toggle"/>
-                            </Grid>
-                        </StackPanel>
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Conflict"
+                                       FontSize="12.5" Foreground="#E6EDF3" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="ConflictChannelBox" Grid.Row="5" Grid.Column="1"
+                                      Style="{StaticResource DarkCombo}"
+                                      DisplayMemberPath="Name" IsEnabled="False"
+                                      SelectionChanged="ChannelBox_SelectionChanged"/>
+                            <CheckBox x:Name="ConflictEnabledBox" Grid.Row="5" Grid.Column="2"
+                                      Style="{StaticResource ToggleSwitch}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Checked="AutoSave_Toggle" Unchecked="AutoSave_Toggle"/>
+                        </Grid>
                     </Border>
 
-                    <!-- Capture -->
-                    <Border Background="#161B22" BorderBrush="#21262D" BorderThickness="1"
-                            CornerRadius="8" Padding="14" Margin="0,0,0,16">
-                        <StackPanel>
-                            <TextBlock Text="CAPTURE" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="#484F58" Margin="0,0,0,10"/>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="90"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Screenshot interval" VerticalAlignment="Center"
-                                           FontSize="12.5" Foreground="#E6EDF3"/>
-                                <TextBox x:Name="PollIntervalBox" Grid.Column="1"
-                                         Style="{StaticResource DarkInput}" Margin="10,0,0,0"
-                                         Padding="8,5"
-                                         LostFocus="AutoSave_LostFocus"/>
-                                <TextBlock Grid.Column="2" Text="s" Foreground="#484F58"
-                                           VerticalAlignment="Center" Margin="8,0,0,0" FontSize="11.5"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Test Discord + auto-save indicator -->
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="Test Discord" Style="{StaticResource GhostBtn}"
-                                Command="{Binding TestDiscordCommand}" Padding="20,8"/>
-                    </StackPanel>
+                    <!-- Interval + Test Discord inline -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="52"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Interval"
+                                   VerticalAlignment="Center" FontSize="12"
+                                   Foreground="#8B949E" Margin="0,0,10,0"/>
+                        <TextBox x:Name="PollIntervalBox" Grid.Column="1"
+                                 Style="{StaticResource DarkInput}"
+                                 Padding="8,4" LostFocus="AutoSave_LostFocus"/>
+                        <TextBlock Grid.Column="2" Text="s"
+                                   Foreground="#484F58" VerticalAlignment="Center"
+                                   Margin="7,0,0,0" FontSize="11.5"/>
+                        <Button Grid.Column="4" Content="Test Discord"
+                                Style="{StaticResource GhostBtn}"
+                                Command="{Binding TestDiscordCommand}"
+                                Padding="16,7"/>
+                    </Grid>
                     <TextBlock x:Name="SaveStatusText" Foreground="#484F58"
-                               FontSize="11" Margin="0,8,0,0"/>
+                               FontSize="11" Margin="0,6,0,0"/>
                 </StackPanel>
             </ScrollViewer>
 

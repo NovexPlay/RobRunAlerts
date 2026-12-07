@@ -6,7 +6,10 @@ using RobRunAlertRelay.Models;
 
 namespace RobRunAlertRelay.Services.Discord;
 
-public sealed record GuildInfo(string Id, string Name);
+public sealed record GuildInfo(string Id, string Name)
+{
+    public override string ToString() => Name;
+}
 public sealed record ChannelInfo(string Id, string Name)
 {
     public override string ToString() => $"# {Name}";
