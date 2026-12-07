@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using RobRunAlertRelay.Models;
 using RobRunAlertRelay.Services.Capture;
 using RobRunAlertRelay.Services.Dedup;
@@ -151,11 +152,11 @@ public sealed class ChatMonitor : IDisposable
             return;
         }
 
-        EventType? eventType = isYellow ? ClassifyYellow(text) : EventType.Alert;
+        EventType? eventType = isYellow ? ClassifyYellow(text) : ClassifyRed(text);
 
         if (eventType is null)
         {
-            OcrTextSampled?.Invoke(text);
+            OcrTextSampled?.Invoke(isYellow ? text : $"filtered: {text}");
             return;
         }
 
@@ -177,6 +178,21 @@ public sealed class ChatMonitor : IDisposable
         };
 
         await SendToDiscordAsync(ev, ct);
+    }
+
+    // Red alert classifier — text must look like a game chat message.
+    // Environmental red text (signs, HUD elements, OCR noise) has no timestamp.
+    // Add specific raid/alert patterns here as exact message text is confirmed in OCR Debug.
+    private static readonly Regex GameTimePattern = new(@"\b\d{1,2}:\d{2}\b", RegexOptions.Compiled);
+
+    private static EventType? ClassifyRed(string text)
+    {
+        // Require a game timestamp (HH:MM) — all chat messages include one.
+        // Filters: signs, HUD labels, garbled OCR, single words, all-caps environment text.
+        if (!GameTimePattern.IsMatch(text))
+            return null;
+
+        return EventType.Alert;
     }
 
     // Yellow system message classifier — only known types are relayed.
