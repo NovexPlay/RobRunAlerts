@@ -1,0 +1,68 @@
+# Builds Rob Run Alerts and publishes a GitHub Release.
+#
+# Release:   git tag v1.0.0 && git push origin v1.0.0
+# Test build: Actions tab → "Build and release" → Run workflow (uploads a zip as a
+#             workflow artifact, no release).
+#
+# The app is published as a folder (zipped), not a single exe: the Tesseract package
+# loads its native DLLs from an x64\ folder next to the program, which single-file
+# publishing breaks. eng.traineddata is not included; the app downloads it on first launch.
+
+name: Build and release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Work out version
+        id: ver
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $v = $env:GITHUB_REF_NAME.TrimStart('v') }
+          else { $v = "0.0.0-dev.$env:GITHUB_RUN_NUMBER" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Publish
+        shell: pwsh
+        run: >
+          dotnet publish RobRunAlerts/RobRunAlerts.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:Version=${{ steps.ver.outputs.version }}
+          -o publish/RobRunAlerts
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          Remove-Item publish/RobRunAlerts/tessdata/.gitkeep -ErrorAction SilentlyContinue
+          Compress-Archive -Path publish/RobRunAlerts -DestinationPath "RobRunAlerts-v${{ steps.ver.outputs.version }}-win-x64.zip"
+
+      - name: Upload build (manual runs)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RobRunAlerts-win-x64
+          path: RobRunAlerts-*.zip
+
+      - name: Create release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$env:GITHUB_REF_NAME" "RobRunAlerts-v${{ steps.ver.outputs.version }}-win-x64.zip"
+          --title "Rob Run Alerts $env:GITHUB_REF_NAME"
+          --generate-notes

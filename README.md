@@ -22,7 +22,8 @@ Nothing else is sent. Each message is sent once.
 
 ## Install
 
-1. Download `RobRunAlerts.exe` from the [latest release](../../releases/latest) and run it.
+1. Download `RobRunAlerts-…-win-x64.zip` from the [latest release](../../releases/latest),
+   extract it to a folder you can write to (e.g. Documents), and run `RobRunAlerts.exe`.
    If Windows says "Windows protected your PC", click **More info → Run anyway**.
 2. Follow the **Setup** page in the app to create a Discord bot and pick a channel.
 3. Click **Test Discord**, then play as normal with the app running and the chat visible.
@@ -43,9 +44,8 @@ Releases** at the top of this page to be notified.
 
 Visual Studio 2022 with the .NET 8 SDK: open `RobRunAlerts.sln` and run.
 
-```
-dotnet publish RobRunAlerts -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
-```
+Releases are built by GitHub Actions: push a tag such as `v1.0.0` and the
+[workflow](.github/workflows/release.yml) builds the zip and publishes the release.
 
 ## Disclaimer
 
