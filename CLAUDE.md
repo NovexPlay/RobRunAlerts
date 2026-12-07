@@ -6,7 +6,7 @@ detects alerts by pixel colour, posts to Discord. No server or login.
 Solution: `RobRunAlerts.sln`. Formerly "ROB RUN Alert Relay", then "Alarm Relay" (renamed
 2026-12-07); `AppSettings.DataDir` moves an old `%LOCALAPPDATA%\RobRunAlertRelay` or
 `RobRunAlarmRelay` folder to `RobRunAlerts` on first launch.
-GitHub: NovexPlay/runner-tools (owner may rename it to RobRunAlerts).
+GitHub: https://github.com/NovexPlay/RobRunAlerts
 Credit link in the sidebar footer: "Created by novexplay.com" → https://novexplay.com
 
 ---
