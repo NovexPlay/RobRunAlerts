@@ -852,20 +852,23 @@
                         <StackPanel>
                             <TextBlock Text="What gets detected" FontSize="11" FontWeight="SemiBold"
                                        Foreground="#E6EDF3" Margin="0,0,0,10"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <Border Padding="6,2" CornerRadius="4" BorderThickness="1"
+                            <DockPanel Margin="0,0,0,8">
+                                <Border DockPanel.Dock="Left" VerticalAlignment="Top"
+                                        Padding="6,2" CornerRadius="4" BorderThickness="1"
                                         Background="#20FF5555" BorderBrush="#35FF5555" Margin="0,0,10,0">
                                     <TextBlock Text="Alert" FontSize="10.5" FontWeight="SemiBold" Foreground="#FF7070"/>
                                 </Border>
-                                <TextBlock Foreground="#8B949E" FontSize="12" VerticalAlignment="Center">Not sent yet — alert messages still to be defined.</TextBlock>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <Border Padding="6,2" CornerRadius="4" BorderThickness="1"
+                                <TextBlock Foreground="#8B949E" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center">Any <Run FontWeight="SemiBold" Foreground="#E6EDF3">red</Run> system message, or any message with a word starting with <Run FontWeight="SemiBold" Foreground="#E6EDF3">"raid"</Run>, is sent to your Alert channel.</TextBlock>
+                            </DockPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Border DockPanel.Dock="Left" VerticalAlignment="Top"
+                                        Padding="6,2" CornerRadius="4" BorderThickness="1"
                                         Background="#18F9C642" BorderBrush="#30F9C642" Margin="0,0,10,0">
                                     <TextBlock Text="Conflict" FontSize="10.5" FontWeight="SemiBold" Foreground="#F9C642"/>
                                 </Border>
-                                <TextBlock Foreground="#8B949E" FontSize="12" VerticalAlignment="Center">Not sent yet — conflict messages still to be defined.</TextBlock>
-                            </StackPanel>
+                                <TextBlock Foreground="#8B949E" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center">Not sent yet — conflict messages are still to be defined.</TextBlock>
+                            </DockPanel>
+                            <TextBlock Foreground="#8B949E" FontSize="12" TextWrapping="Wrap">Everything else (arrests, player chat, join/leave) is not sent. Each message is sent once.</TextBlock>
                         </StackPanel>
                     </Border>
                 </StackPanel>
