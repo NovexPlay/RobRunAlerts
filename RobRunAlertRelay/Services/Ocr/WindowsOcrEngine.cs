@@ -31,11 +31,12 @@ public sealed class WindowsOcrEngine : IOcrEngine
         const int bucketPx = 40;
         var text = string.Join("\n",
             result.Lines
-                .OrderBy(l => l.BoundingRect.Y)
-                .GroupBy(l => (int)(l.BoundingRect.Y / bucketPx))
+                .Where(l => l.Words.Count > 0)
+                .OrderBy(l => l.Words[0].BoundingRect.Y)
+                .GroupBy(l => (int)(l.Words[0].BoundingRect.Y / bucketPx))
                 .OrderBy(g => g.Key)
                 .Select(g => string.Join(" ",
-                    g.OrderBy(l => l.BoundingRect.X).Select(l => l.Text))));
+                    g.OrderBy(l => l.Words[0].BoundingRect.X).Select(l => l.Text))));
 
         float confidence = string.IsNullOrWhiteSpace(text) ? 0f : 1f;
         return new OcrResult(text, confidence);
