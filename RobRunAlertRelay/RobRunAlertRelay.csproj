@@ -6,7 +6,8 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>RobRunAlertRelay</AssemblyName>
+    <AssemblyName>RobRunAlarmRelay</AssemblyName>
+    <Product>ROB RUN Alarm Relay</Product>
     <RootNamespace>RobRunAlertRelay</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>

@@ -1,4 +1,4 @@
-# ROB RUN Alert Relay
+# ROB RUN Alarm Relay
 
 Windows system tray app that monitors ROB RUN in-game chat via OCR and forwards raid and conflict alerts to Discord.
 

@@ -83,9 +83,9 @@ public sealed partial class MainViewModel : ViewModelBase
         var failed = new List<string>();
 
         await TrySend(_settings.AlertEnabled,    _settings.AlertChannelId,
-            "🔔 **ROB RUN Alert Relay — Test**\nAlert channel is working ✓",    "Alert",    sent, failed);
+            "🔔 **ROB RUN Alarm Relay — Test**\nAlert channel is working ✓",    "Alert",    sent, failed);
         await TrySend(_settings.ConflictEnabled, _settings.ConflictChannelId,
-            "🔔 **ROB RUN Alert Relay — Test**\nConflict channel is working ✓", "Conflict", sent, failed);
+            "🔔 **ROB RUN Alarm Relay — Test**\nConflict channel is working ✓", "Conflict", sent, failed);
 
         StatusText = sent.Count > 0 && failed.Count == 0
             ? $"Test sent to: {string.Join(", ", sent)} ✓"

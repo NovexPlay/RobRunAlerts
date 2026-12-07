@@ -1,9 +1,9 @@
-# ROB RUN Alert Relay — Claude Working Notes
+# ROB RUN Alarm Relay — Claude Working Notes
 
 ## Project summary
 Standalone Windows WPF .NET 8 tray app. Captures ROB RUN game chat via GDI OCR,
 detects alerts by pixel colour, posts to Discord. No server or login.
-Solution: `RobRunAlertRelay.sln`
+Solution: `RobRunAlertRelay.sln` (exe: `RobRunAlarmRelay.exe`; namespace, folders and `%LOCALAPPDATA%\RobRunAlertRelay` keep the old name so existing settings carry over)
 
 ---
 
