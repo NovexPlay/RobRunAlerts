@@ -1,0 +1,50 @@
+using System.IO;
+using System.Text.Json;
+
+namespace RobRunAlertRelay.Models;
+
+public sealed class AppSettings
+{
+    private static readonly string FilePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "RobRunAlertRelay", "settings.json");
+
+    public string BotToken          { get; set; } = string.Empty;
+
+    public string PersonalChannelId { get; set; } = string.Empty;
+    public string ClanChannelId     { get; set; } = string.Empty;
+    public string LocationChannelId { get; set; } = string.Empty;
+
+    public bool PersonalEnabled     { get; set; } = true;
+    public bool ClanEnabled         { get; set; } = true;
+    public bool LocationEnabled     { get; set; } = true;
+
+    public int   PollIntervalMs     { get; set; } = 500;
+    public float OcrMinConfidence   { get; set; } = 0.5f;
+    public bool  MinimizeToTray     { get; set; } = true;
+    public bool  StartWithWindows   { get; set; } = false;
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(BotToken) &&
+        (!PersonalEnabled || !string.IsNullOrWhiteSpace(PersonalChannelId)) &&
+        (!ClanEnabled     || !string.IsNullOrWhiteSpace(ClanChannelId))     &&
+        (!LocationEnabled || !string.IsNullOrWhiteSpace(LocationChannelId));
+
+    public static AppSettings Load()
+    {
+        if (!File.Exists(FilePath)) return new AppSettings();
+        try
+        {
+            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath))
+                   ?? new AppSettings();
+        }
+        catch { return new AppSettings(); }
+    }
+
+    public void Save()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath,
+            JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+    }
+}

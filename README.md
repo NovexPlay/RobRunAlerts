@@ -1,52 +1,54 @@
 # ROB RUN Alert Relay
 
-A Windows desktop companion that monitors the ROB RUN in-game chat via local OCR
-and forwards raid alarm notifications to Discord channels selected by the player.
+Windows tray application that monitors the ROB RUN in-game chat via local OCR and
+forwards raid alarm notifications to Discord channels.
 
-## Repository layout
+## How it works
+
+1. Captures the ROB RUN game window's chat region using Windows Graphics Capture
+2. Runs OCR on each frame (Windows built-in OCR engine)
+3. Detects alarm messages (personal raid, clan raid, location raid)
+4. Sends a message to the configured Discord channel(s) via a bot token
+
+No server, no account, no database — just the app and a Discord bot token.
+
+## Setup
+
+1. Create a Discord bot at discord.com/developers
+2. Add the bot to your Discord server with **Send Messages** permission
+3. Open **Settings** in the app and enter:
+   - Bot token
+   - Channel ID for each alert type you want
+
+## Project structure
 
 ```
-rob-run-alert-relay/
-├── apps/
-│   ├── backend/          TypeScript API server + Discord bot (Node.js / Fastify)
-│   └── windows-client/   C# WPF desktop application (Phase 2+, requires Windows)
-├── packages/
-│   └── event-contracts/  Shared TypeScript types (AlarmEvent, API contracts)
-├── tests/
-│   └── fixtures/         OCR/parser test images and expected-output JSON
-├── docs/
-│   ├── game-policy-review.md
-│   └── capture-profiles.md
-└── README.md
+RobRunAlertRelay.sln
+RobRunAlertRelay/
+├── Services/
+│   ├── Capture/     Windows Graphics Capture (stub — awaiting Phase 1 screenshots)
+│   ├── Ocr/         Windows OCR engine (stub — awaiting Phase 1 screenshots)
+│   ├── Parser/      Alarm message classifier (stub — rules derived from screenshots)
+│   ├── Dedup/       In-memory fingerprint cache (prevents duplicate alerts)
+│   ├── Discord/     Discord API client + message formatter
+│   └── Monitor/     Main capture → OCR → parse → send loop
+├── Models/          AlarmEvent, AppSettings, EventHistoryItem
+├── ViewModels/      MainViewModel (MVVM)
+└── Storage/         (empty — no DB needed)
+tests/fixtures/      OCR/parser test images and expected outputs
+docs/
+├── capture-profiles.md   Chat region coordinates (pending Phase 1)
+└── game-policy-review.md Confirmed not bannable
 ```
 
-## Prerequisites
+## Build requirements
 
-- Node.js 20+
-- pnpm 9+
-- A Discord application with a bot token (see `apps/backend/.env.example`)
+- Visual Studio 2022
+- .NET desktop development workload
+- Windows 10 SDK 10.0.20348.0
 
-No database required. User data is stored as JSON files in `DATA_DIR` (default `./data`).
+## Status
 
-## Quick start (backend)
-
-```sh
-pnpm install
-cp apps/backend/.env.example apps/backend/.env
-# edit apps/backend/.env with your Discord credentials
-pnpm dev:backend
-```
-
-## Development phases
-
-| Phase | Status | Description |
-|-------|--------|-------------|
-| 0 | ✅ Done | Game policy confirmed — not bannable |
-| 1 | Pending | Real screenshot fixtures and capture profiles |
-| 2 | In progress | Backend scaffold |
-| 3 | Pending | Message parser and event model |
-| 4 | Pending | Full Discord OAuth2 + bot routing |
-| 5 | Pending | Windows desktop application |
-| 6 | Pending | Release hardening |
-
-See `rob-run-alert-plan.md` for the full specification.
+Capture, OCR and parser are stubbed — they compile and run but throw
+`NotImplementedException`. Implement once real ROB RUN chat screenshots
+are available (see `tests/fixtures/README.md`).
