@@ -1,58 +1,61 @@
 # Rob Run Alerts
 
-Sends a **Discord message** to your server when a raid alarm appears in ROB RUN chat.
+Getting raided in ROB RUN while you're away from the screen is the worst. Rob Run Alerts
+watches your game chat and posts raid alarms to your Discord server, so you or your crew
+can get back in and do something about it.
 
-Free, open source, made by [novexplay.com](https://novexplay.com).
+It's free and open source, made by [novexplay.com](https://novexplay.com).
 
 ## How it works
 
-Run it on the PC you play ROB RUN on. Every few seconds it takes a screenshot of the
-chat and converts it to text. When a line matches, it posts it to your Discord channel
-through your own Discord bot.
+You run it on the same PC you play ROB RUN on. Every few seconds it takes a screenshot of
+the chat box, turns that into text, and if a line looks like an alarm it sends it to your
+Discord channel through your own bot.
 
-It never reads game memory or files, changes the game or presses keys, so it stays
-within Kefir's terms and conditions.
+That's all it does. It doesn't read the game's memory or files, doesn't change anything in
+the game and never presses keys for you. It only looks at what's already on your screen,
+so it stays within Kefir's terms and conditions.
 
-## What is sent
+Right now it forwards any red system message and anything with "raid" in it (raid, raided,
+raiding and so on). I'm still collecting the exact wording of the different alarms, so
+expect this to get smarter in future updates.
 
-- Any **red** system message
-- Any message with a word starting with **"raid"**
+## Getting started
 
-Nothing else is sent. Each message is sent once.
+You'll need Windows 10 or 11 and a Discord server where you can add a bot.
 
-## Install
+1. Grab the zip from the [latest release](../../releases/latest), unzip it somewhere like
+   your Documents folder and run `RobRunAlerts.exe`. Windows might warn you that it's from
+   an unknown publisher. Click "More info" and then "Run anyway".
+2. Open the Setup page in the app. It walks you through making a Discord bot and inviting
+   it to your server, which takes about five minutes.
+3. Paste your bot token in Settings, pick a channel and hit Test Discord. If the test
+   message shows up, you're done. Leave it running while you play.
 
-1. Download `RobRunAlerts-…-win-x64.zip` from the [latest release](../../releases/latest),
-   extract it to a folder you can write to (e.g. Documents), and run `RobRunAlerts.exe`.
-   If Windows says "Windows protected your PC", click **More info → Run anyway**.
-2. Follow the **Setup** page in the app to create a Discord bot and pick a channel.
-3. Click **Test Discord**, then play as normal with the app running and the chat visible.
+Your bot token and settings are saved on your PC in `%LOCALAPPDATA%\RobRunAlerts`. The
+token is only ever sent to Discord, to post your alerts.
 
-Needs Windows 10 or 11 (64-bit). Your settings and bot token are stored only on your PC
-(`%LOCALAPPDATA%\RobRunAlerts`).
+## Updates
 
-## Feature requests and bugs
+New versions go up on the [releases page](../../releases). The app checks for them when
+it starts and shows "Update available" in the bottom bar when there's one waiting.
 
-Open an [issue](../../issues/new) and say what you'd like added or what went wrong.
-For a missed or wrong alert, turn on **OCR Debug → Save captures**, and attach the files
-from **Open folder** for that time.
+## Ideas, bugs and missed alarms
 
-Updates are published on the [releases page](../../releases). The app checks for a new
-release when it starts (and daily while running) and shows **Update available** in the
-bottom bar; click it to download. Your version number is shown at the bottom right.
+Got an idea for a feature, or did it miss an alarm? [Open an issue](../../issues/new) and
+tell me what happened. If an alarm was missed or read wrong, turn on Save captures in the
+OCR Debug tab, wait for it to happen again, and attach those files. They show me exactly
+what the app saw, which makes it much quicker to fix.
 
-## Build from source
+## Building it yourself
 
-Visual Studio 2022 with the .NET 8 SDK: open `RobRunAlerts.sln` and run.
+Open `RobRunAlerts.sln` in Visual Studio 2022 (with .NET 8) and press run. Releases are
+built by GitHub Actions whenever a version tag like `v1.0.0` is pushed. See
+[release.yml](.github/workflows/release.yml).
 
-Releases are built by GitHub Actions: set `<Version>` in `RobRunAlerts/RobRunAlerts.csproj`,
-then push a matching tag such as `v1.0.0`. The [workflow](.github/workflows/release.yml)
-builds the zip (versioned from the tag) and publishes the release.
+## The small print
 
-## Disclaimer
+This is a fan-made tool. It isn't made by, affiliated with or endorsed by Kefir or ROB RUN.
+Use it at your own risk.
 
-Fan-made tool, not affiliated with or endorsed by Kefir or ROB RUN. Use at your own risk.
-
-## License
-
-[MIT](LICENSE) © 2026 novexplay.com
+Released under the [MIT license](LICENSE). © 2026 novexplay.com
