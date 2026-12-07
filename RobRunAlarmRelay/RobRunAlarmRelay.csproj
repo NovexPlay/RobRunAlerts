@@ -11,6 +11,7 @@
     <Company>novexplay.com</Company>
     <Authors>novexplay.com</Authors>
     <Copyright>© 2026 novexplay.com</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RootNamespace>RobRunAlarmRelay</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
