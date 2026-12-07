@@ -55,6 +55,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
             // Each detected chat line is OCR'd on its own (SingleLine). Whole-block
             // recognition relies on Tesseract's layout analysis, which can drop lines.
             var lines = new List<OcrLine>();
+            bool prevHasTimestamp = false;
             foreach (var line in textLines)
             {
                 ct.ThrowIfCancellationRequested();
@@ -67,18 +68,21 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
                 float conf = page.GetMeanConfidence();
 
                 // The game wraps long messages: the continuation line has no timestamp.
-                // Join it onto the timestamped message above. "<Name> Chat" notices also
+                // Join it onto the timestamped message above. Timestamp presence is
+                // judged from pixels (HasTimestamp), never from the OCR text: a misread
+                // "23:31" once joined two separate messages. "<Name> Chat" notices also
                 // have no timestamp, so they are never joined.
                 if (lines.Count > 0
-                    && !LeadingTimestamp().IsMatch(text)
-                    && !text.EndsWith("Chat", StringComparison.Ordinal)
-                    && LeadingTimestamp().IsMatch(lines[^1].Text))
+                    && !line.HasTimestamp
+                    && prevHasTimestamp
+                    && !text.EndsWith("Chat", StringComparison.Ordinal))
                 {
                     var prev = lines[^1];
                     lines[^1] = new OcrLine(prev.Text + " " + text, Math.Min(prev.Confidence, conf), prev.IsRed);
                     continue;
                 }
                 lines.Add(new OcrLine(text, conf, line.IsRed));
+                prevHasTimestamp = line.HasTimestamp;
             }
 
             var result = new OcrResult(lines);
@@ -113,7 +117,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         }
 
         var ink   = new byte[w * h];
-        var lines = FindLines(key, red, w, h);
+        var lines = FindLines(key, red, white, w, h);
         foreach (var line in lines)
         {
             int tsLeft = Math.Max(0, line.Left - TimestampSpan * line.Height);
@@ -180,7 +184,8 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     // Grey timestamp ink is accepted up to this many line-heights left of the coloured text.
     private const int TimestampSpan = 6;
 
-    private readonly record struct TextLine(int Top, int Bottom, int Left, int Right, int Height, bool IsRed);
+    private readonly record struct TextLine(
+        int Top, int Bottom, int Left, int Right, int Height, bool IsRed, bool HasTimestamp);
 
     /// <summary>
     /// Finds horizontal bands of coloured text. Only "stroke" pixels count: strong colour
@@ -192,7 +197,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     /// coloured columns must be ≥ 3× its height — this rejects icons and scenery such as
     /// a beige window frame or the HUD crown, which are narrow for their height.
     /// </summary>
-    private static List<TextLine> FindLines(byte[] key, bool[] red, int w, int h)
+    private static List<TextLine> FindLines(byte[] key, bool[] red, byte[] white, int w, int h)
     {
         const int strong = 128, minRun = 3, minRowPixels = 6, rowGap = 2, pad = 3;
 
@@ -227,14 +232,17 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
             int bh = e - s + 1;
             if (bh < 8 || s == 0 || e == h - 1) continue;
 
-            // Widest cluster of ink columns, bridging gaps up to one line-height (word spaces).
+            // Widest cluster of text columns, bridging gaps up to one line-height (word
+            // spaces). A column counts only with ≥ 3 stroke pixels stacked in it: letters
+            // have height, but a thin shallow scenery line (e.g. a wall crack) passes the
+            // run filter and, counted, dragged the line's start left over the timestamp.
             int bestL = -1, bestR = -2, curL = -1, prev = -1;
             for (int x = 0; x < w; x++)
             {
-                bool colHas = false;
-                for (int yy = s; yy <= e && !colHas; yy++)
-                    colHas = stroke[yy * w + x];
-                if (!colHas) continue;
+                int colCount = 0;
+                for (int yy = s; yy <= e && colCount < 3; yy++)
+                    if (stroke[yy * w + x]) colCount++;
+                if (colCount < 3) continue;
 
                 if (curL < 0 || x - prev > bh) curL = x;
                 prev = x;
@@ -248,8 +256,17 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
                 for (int x = bestL, p = yy * w + bestL; x <= bestR; x++, p++)
                     if (stroke[p]) { total++; if (red[p]) redCount++; }
 
+            // Grey timestamp present? Measured on pixels, not OCR text, so a misread
+            // timestamp can't make a new message look like a wrapped continuation.
+            // Timestamps give ~470–650 px at 4K; "<Name> Chat" lines ≤ ~70 (scenery).
+            int tsLeft = Math.Max(0, bestL - TimestampSpan * bh), tsPixels = 0;
+            for (int yy = s; yy <= e; yy++)
+                for (int x = tsLeft, p = yy * w + tsLeft; x < bestL; x++, p++)
+                    if (white[p] >= strong) tsPixels++;
+
             lines.Add(new TextLine(Math.Max(0, s - pad), Math.Min(h - 1, e + pad), bestL, bestR, bh,
-                IsRed: redCount * 2 > total));
+                IsRed: redCount * 2 > total,
+                HasTimestamp: tsPixels >= 8 * bh));
         }
         return lines;
     }
@@ -286,17 +303,26 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         text = LeadingJunk().Replace(text.TrimEnd('\f'), string.Empty).Trim();
         // Specks read as lone punctuation ("-", ":]", "aa -") — not a chat line.
         if (text.Count(char.IsLetterOrDigit) < 5) return string.Empty;
-        // Scenery specks after the message read as trailing lone characters ("arrested! i").
+        // Scenery specks after the message read as trailing lone characters ("arrested! i")
+        // or as junk stuck to the last word ("Chat_", "arrested!-").
         text = TrailingSpecks().Replace(text, string.Empty);
+        text = TrailingJunk().Replace(text, string.Empty);
         // "21.35" / "21;35" / "21 35" at the start of a line → "21:35"
-        return TimestampSeparator().Replace(text, "$1:$2");
+        text = TimestampSeparator().Replace(text, "$1:$2");
+        // Junk between the timestamp and the message ("23:17. BDRANDY", "23:30 - Conflict").
+        return TimestampJunk().Replace(text, "$1 ");
     }
 
     [GeneratedRegex(@"(?m)^(\d{2})[^\d:\w]{1,3}(\d{2})\b")]
     private static partial Regex TimestampSeparator();
 
-    [GeneratedRegex(@"^\d{1,2}:\d{2}\b")]
-    private static partial Regex LeadingTimestamp();
+    // Trailing characters after the last letter, digit, "!", "?", "]" or ")".
+    [GeneratedRegex(@"[^\p{L}\p{N}!?\])]+$")]
+    private static partial Regex TrailingJunk();
+
+    // "HH:MM" followed by anything up to the first letter, digit or "[".
+    [GeneratedRegex(@"^(\d{1,2}:\d{2})[^\p{L}\p{N}\[]+")]
+    private static partial Regex TimestampJunk();
 
     // One or more whitespace-separated single characters at the end of the line.
     [GeneratedRegex(@"(\s+\S)+$")]

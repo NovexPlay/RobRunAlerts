@@ -127,7 +127,12 @@ The old value `top=0.38` was capturing the minimap, not the chat.
 Thin diagonal scenery edges (e.g. floor tiles, with chromatic aberration) pass the
 yellow key. `FindLines` only counts "stroke" pixels (horizontal run ≥ 3 px, ≥ 6 per
 row) — otherwise one edge crossing the gap between lines merges two lines into one
-band. Coloured ink is clipped to the text's own extent. Regression captures live in
+band. A column counts toward a line's extent only with ≥ 3 stacked stroke pixels — a
+thin, shallow line (wall crack) passes the run filter and otherwise drags the line's
+start over its timestamp, deleting it. Coloured ink is clipped to the text's own extent.
+Wrapped-message joining uses `TextLine.HasTimestamp` (grey pixels in the timestamp
+column ≥ 8 × line height; real timestamps ~470–650 px, "Chat" lines ≤ ~70), never the
+OCR text — a misread timestamp once joined two separate messages. Regression captures live in
 `screenshots/` (`*.png` = exact engine input at the region in force when saved; re-crop
 older ones to the current region before testing). Every line must read exactly.
 
