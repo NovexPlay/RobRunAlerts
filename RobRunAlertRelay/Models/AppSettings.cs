@@ -33,12 +33,12 @@ public sealed class AppSettings
     public int   PollIntervalMs       { get; set; } = 2000;
     public float OcrMinConfidence     { get; set; } = 0f;
 
-    // Chat region as fractions of the game window — derived from 4K screenshot.
-    // Scales to any resolution automatically.
+    // Chat region as fractions of the game window — calibrated from 4K screenshot.
+    // Chat box sits in the bottom-left; top=0.69 starts just above the first chat line.
     public float ChatLeft             { get; set; } = 0.00f;
-    public float ChatTop              { get; set; } = 0.38f;
-    public float ChatWidth            { get; set; } = 0.22f;
-    public float ChatHeight           { get; set; } = 0.25f;
+    public float ChatTop              { get; set; } = 0.69f;
+    public float ChatWidth            { get; set; } = 0.25f;
+    public float ChatHeight           { get; set; } = 0.20f;
 
     // ── App behaviour ────────────────────────────────────────────────────────
     public bool MinimizeToTray        { get; set; } = true;
@@ -55,8 +55,17 @@ public sealed class AppSettings
         if (!File.Exists(FilePath)) return new AppSettings();
         try
         {
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath))
-                   ?? new AppSettings();
+            var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath))
+                    ?? new AppSettings();
+            // Migrate old capture region (was pointing at game world, not chat box)
+            if (s.ChatTop == 0.38f)
+            {
+                s.ChatTop    = 0.69f;
+                s.ChatWidth  = 0.25f;
+                s.ChatHeight = 0.20f;
+                s.Save();
+            }
+            return s;
         }
         catch { return new AppSettings(); }
     }
