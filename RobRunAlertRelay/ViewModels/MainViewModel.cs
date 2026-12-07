@@ -3,19 +3,22 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RobRunAlertRelay.Models;
+using RobRunAlertRelay.Services.Discord;
 using RobRunAlertRelay.Services.Monitor;
 
 namespace RobRunAlertRelay.ViewModels;
 
 public sealed partial class MainViewModel : ViewModelBase
 {
-    private readonly AppSettings _settings;
-    private readonly ChatMonitor _monitor;
+    private readonly AppSettings   _settings;
+    private readonly ChatMonitor   _monitor;
+    private readonly DiscordClient _discord;
 
-    public MainViewModel(AppSettings settings, ChatMonitor monitor)
+    public MainViewModel(AppSettings settings, ChatMonitor monitor, DiscordClient discord)
     {
         _settings = settings;
         _monitor  = monitor;
+        _discord  = discord;
 
         _monitor.DetectionRecorded += OnDetectionRecorded;
         _monitor.StatusChanged     += OnStatusChanged;
@@ -26,6 +29,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     [ObservableProperty] private bool   _isMonitoring;
     [ObservableProperty] private bool   _isConfigured;
+    [ObservableProperty] private bool   _isTesting;
     [ObservableProperty] private string _statusText  = "Ready.";
     [ObservableProperty] private string _lastOcrText = string.Empty;
 
@@ -41,7 +45,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (!_settings.IsConfigured)
         {
-            StatusText = "Configure bot token and channel IDs in settings first.";
+            StatusText = "Configure bot token and channel IDs in Settings first.";
             return;
         }
 
@@ -63,6 +67,44 @@ public sealed partial class MainViewModel : ViewModelBase
         var win = new SettingsWindow(_settings);
         win.ShowDialog();
         IsConfigured = _settings.IsConfigured;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanTestDiscord))]
+    private async Task TestDiscordAsync()
+    {
+        IsTesting  = true;
+        StatusText = "Sending test message…";
+
+        var sent = new List<string>();
+        var failed = new List<string>();
+
+        await TrySend(_settings.AlertEnabled,    _settings.AlertChannelId,    "🔔 **ROB RUN Alert Relay — Test**\nAlert channel is working ✓", "Alert",    sent, failed);
+        await TrySend(_settings.ConflictEnabled, _settings.ConflictChannelId, "🔔 **ROB RUN Alert Relay — Test**\nConflict channel is working ✓", "Conflict", sent, failed);
+
+        StatusText = sent.Count > 0 && failed.Count == 0
+            ? $"Test sent to: {string.Join(", ", sent)} ✓"
+            : failed.Count > 0
+                ? $"Failed: {string.Join(", ", failed)}. Check token and channel IDs."
+                : "No channels enabled — configure in Settings.";
+
+        IsTesting = false;
+    }
+
+    private bool CanTestDiscord() => !IsTesting && !string.IsNullOrWhiteSpace(_settings.BotToken);
+
+    private async Task TrySend(bool enabled, string channelId, string message, string label,
+        List<string> sent, List<string> failed)
+    {
+        if (!enabled || string.IsNullOrWhiteSpace(channelId)) return;
+        try
+        {
+            await _discord.SendMessageAsync(channelId, message);
+            sent.Add(label);
+        }
+        catch
+        {
+            failed.Add(label);
+        }
     }
 
     private void OnDetectionRecorded(DetectionRecord record)

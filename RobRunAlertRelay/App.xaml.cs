@@ -30,7 +30,7 @@ public partial class App : Application
             _discord,
             settings);
 
-        var vm     = new MainViewModel(settings, _monitor);
+        var vm     = new MainViewModel(settings, _monitor, _discord);
         var window = new MainWindow { DataContext = vm };
 
         _trayIcon = (TaskbarIcon)FindResource("TrayIcon");
