@@ -45,17 +45,14 @@ public partial class App : Application
 
     private void SetupTray(MainWindow window, MainViewModel vm)
     {
-        var menu   = new System.Windows.Controls.ContextMenu();
-        var open   = new System.Windows.Controls.MenuItem { Header = "Open" };
-        var stop   = new System.Windows.Controls.MenuItem { Header = "Stop Monitoring" };
-        var exit   = new System.Windows.Controls.MenuItem { Header = "Exit" };
+        var menu = new System.Windows.Controls.ContextMenu();
+        var open = new System.Windows.Controls.MenuItem { Header = "Open" };
+        var exit = new System.Windows.Controls.MenuItem { Header = "Exit" };
 
         open.Click += (_, _) => ShowWindow(window);
-        stop.Click += (_, _) => vm.StopMonitoringCommand.Execute(null);
         exit.Click += (_, _) => Shutdown();
 
         menu.Items.Add(open);
-        menu.Items.Add(stop);
         menu.Items.Add(new System.Windows.Controls.Separator());
         menu.Items.Add(exit);
 

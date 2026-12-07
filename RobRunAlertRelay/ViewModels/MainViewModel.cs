@@ -23,6 +23,8 @@ public sealed partial class MainViewModel : ViewModelBase
         _monitor.DetectionRecorded += OnDetectionRecorded;
         _monitor.StatusChanged     += OnStatusChanged;
         _monitor.OcrTextSampled    += OnOcrTextSampled;
+        _monitor.GameWindowFound   += found =>
+            Application.Current.Dispatcher.Invoke(() => IsGameFound = found);
 
         IsConfigured = settings.IsConfigured;
     }
@@ -30,6 +32,7 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private bool   _isMonitoring;
     [ObservableProperty] private bool   _isConfigured;
     [ObservableProperty] private bool   _isTesting;
+    [ObservableProperty] private bool   _isGameFound;
     [ObservableProperty] private string _statusText  = "Ready.";
     [ObservableProperty] private string _lastOcrText = string.Empty;
 
@@ -40,15 +43,6 @@ public sealed partial class MainViewModel : ViewModelBase
         if (IsMonitoring) return;
         _monitor.Start();
         IsMonitoring = true;
-    }
-
-    [RelayCommand]
-    private async Task StopMonitoringAsync()
-    {
-        if (!IsMonitoring) return;
-        await _monitor.StopAsync();
-        IsMonitoring = false;
-        StatusText   = "Monitoring stopped.";
     }
 
     [RelayCommand]

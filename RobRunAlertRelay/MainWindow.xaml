@@ -15,25 +15,44 @@
             </StatusBarItem>
         </StatusBar>
 
-        <!-- Action buttons -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-            <Button Content="⏹ Stop Monitoring"
-                    Command="{Binding StopMonitoringAsyncCommand}"
-                    Padding="12,6" Margin="0,0,6,0" MinWidth="130"
-                    Visibility="{Binding IsMonitoring, Converter={StaticResource BoolVis}}"/>
-            <Button Content="Settings"
-                    Command="{Binding OpenSettingsCommand}"
-                    Padding="12,6" Margin="0,0,6,0"/>
-            <Button Content="Test Discord"
-                    Command="{Binding TestDiscordCommand}"
-                    Padding="12,6"/>
-            <TextBlock VerticalAlignment="Center" Margin="12,0,0,0"
-                       Foreground="OrangeRed"
-                       Visibility="{Binding IsConfigured,
-                           Converter={StaticResource InverseBoolVis}}">
-                ⚠ Not configured — see Setup tab
-            </TextBlock>
-        </StackPanel>
+        <!-- Toolbar -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Buttons -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <Button Content="Settings"
+                        Command="{Binding OpenSettingsCommand}"
+                        Padding="12,6" Margin="0,0,6,0"/>
+                <Button Content="Test Discord"
+                        Command="{Binding TestDiscordCommand}"
+                        Padding="12,6"/>
+            </StackPanel>
+
+            <!-- Status indicators -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Capture dot -->
+                <Ellipse Width="10" Height="10" Margin="0,0,5,0"
+                         Fill="{Binding IsGameFound, Converter={StaticResource BoolToGreenGrey}}"/>
+                <TextBlock Text="Capture" VerticalAlignment="Center" Margin="0,0,16,0" FontSize="11"/>
+
+                <!-- Discord dot -->
+                <Ellipse Width="10" Height="10" Margin="0,0,5,0"
+                         Fill="{Binding IsConfigured, Converter={StaticResource BoolToGreenGrey}}"/>
+                <TextBlock Text="Discord" VerticalAlignment="Center" FontSize="11"/>
+
+                <!-- Not configured warning -->
+                <TextBlock VerticalAlignment="Center" Margin="12,0,0,0"
+                           Foreground="OrangeRed" FontSize="11"
+                           Visibility="{Binding IsConfigured, Converter={StaticResource InverseBoolVis}}">
+                    ⚠ See Setup tab
+                </TextBlock>
+            </StackPanel>
+        </Grid>
 
         <TabControl DockPanel.Dock="Top">
 

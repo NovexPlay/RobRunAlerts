@@ -23,6 +23,7 @@ public sealed class ChatMonitor : IDisposable
     public event Action<DetectionRecord>? DetectionRecorded;
     public event Action<string>?          StatusChanged;
     public event Action<string>?          OcrTextSampled;
+    public event Action<bool>?            GameWindowFound;
 
     public ChatMonitor(
         ICaptureService capture,
@@ -63,10 +64,11 @@ public sealed class ChatMonitor : IDisposable
                 var frame = await _capture.CaptureAsync(ct);
                 if (frame is null)
                 {
-                    StatusChanged?.Invoke("Game window not found — waiting...");
+                    GameWindowFound?.Invoke(false);
                     await Task.Delay(2000, ct);
                     continue;
                 }
+                GameWindowFound?.Invoke(true);
 
                 // Fast colour scan — skip OCR entirely when no alert colours present
                 var colours = ColorDetector.Scan(frame);
