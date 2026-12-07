@@ -140,7 +140,7 @@ public sealed class ChatMonitor : IDisposable
     {
         var ocr  = await _ocr.RecogniseAsync(strip, ct);
         var text = ocr.Text?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(text) || text.Length < 10)
             return;
 
         // Yellow: dedup before classification so every distinct message logs once,
