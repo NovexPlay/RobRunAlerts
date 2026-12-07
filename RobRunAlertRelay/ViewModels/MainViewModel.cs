@@ -17,25 +17,24 @@ public sealed partial class MainViewModel : ViewModelBase
         _settings = settings;
         _monitor  = monitor;
 
-        _monitor.EventDetected  += OnEventDetected;
-        _monitor.StatusChanged  += OnStatusChanged;
-        _monitor.OcrTextSampled += OnOcrTextSampled;
+        _monitor.DetectionRecorded += OnDetectionRecorded;
+        _monitor.StatusChanged     += OnStatusChanged;
+        _monitor.OcrTextSampled    += OnOcrTextSampled;
 
         IsConfigured = settings.IsConfigured;
     }
 
     [ObservableProperty] private bool   _isMonitoring;
     [ObservableProperty] private bool   _isConfigured;
-    [ObservableProperty] private string _statusText      = "Ready.";
-    [ObservableProperty] private string _lastOcrText     = string.Empty;
-    [ObservableProperty] private bool   _ocrFrozen;
+    [ObservableProperty] private string _statusText  = "Ready.";
+    [ObservableProperty] private string _lastOcrText = string.Empty;
 
     public string MonitorButtonLabel => IsMonitoring ? "⏹ Stop Monitoring" : "▶ Start Monitoring";
 
     partial void OnIsMonitoringChanged(bool value)
         => OnPropertyChanged(nameof(MonitorButtonLabel));
 
-    public ObservableCollection<AlarmEvent> RecentEvents { get; } = [];
+    public ObservableCollection<DetectionRecord> RecentDetections { get; } = [];
 
     [RelayCommand]
     private void ToggleMonitoring()
@@ -66,28 +65,18 @@ public sealed partial class MainViewModel : ViewModelBase
         IsConfigured = _settings.IsConfigured;
     }
 
-    [RelayCommand]
-    private void CopyOcr()
-    {
-        if (!string.IsNullOrWhiteSpace(LastOcrText))
-            Clipboard.SetText(LastOcrText);
-    }
-
-    private void OnOcrTextSampled(string text)
-    {
-        if (OcrFrozen) return;
-        Application.Current.Dispatcher.Invoke(() => LastOcrText = text);
-    }
-
-    private void OnEventDetected(AlarmEvent ev)
+    private void OnDetectionRecorded(DetectionRecord record)
     {
         Application.Current.Dispatcher.Invoke(() =>
         {
-            RecentEvents.Insert(0, ev);
-            while (RecentEvents.Count > 50)
-                RecentEvents.RemoveAt(RecentEvents.Count - 1);
+            RecentDetections.Insert(0, record);
+            while (RecentDetections.Count > 100)
+                RecentDetections.RemoveAt(RecentDetections.Count - 1);
         });
     }
+
+    private void OnOcrTextSampled(string text)
+        => Application.Current.Dispatcher.Invoke(() => LastOcrText = text);
 
     private void OnStatusChanged(string message)
         => Application.Current.Dispatcher.Invoke(() => StatusText = message);

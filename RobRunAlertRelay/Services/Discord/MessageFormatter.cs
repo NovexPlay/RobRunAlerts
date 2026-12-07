@@ -6,7 +6,9 @@ public static class MessageFormatter
 {
     public static string Format(AlarmEvent ev)
     {
-        var time   = ev.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss");
+        var local  = ev.ObservedAtUtc.ToLocalTime();
+        var tz     = TimeZoneInfo.Local.GetAbbreviation(local);
+        var time   = $"{local:HH:mm:ss} {tz} ({ev.ObservedAtUtc:HH:mm:ss} UTC)";
         var player = ev.TargetNickname ?? "Unknown";
         var loc    = ev.Location       ?? "Unknown";
 
@@ -14,7 +16,7 @@ public static class MessageFormatter
         {
             EventType.Personal => string.Join("\n",
                 "🚨 **ROB RUN — YOUR STRUCTURE IS BEING RAIDED**",
-                $"Detected: {time}",
+                $"Time: {time}",
                 string.IsNullOrEmpty(ev.RawText) ? null : $"Details: {ev.RawText}"
             ).TrimEnd(),
 
@@ -22,19 +24,33 @@ public static class MessageFormatter
                 "🚨 **ROB RUN — CLAN MEMBER BEING RAIDED**",
                 $"Player: {player}",
                 $"Location: {loc}",
-                $"Detected: {time}"),
+                $"Time: {time}"),
 
             EventType.Location => string.Join("\n",
                 "⚠️ **ROB RUN — RAID DETECTED AT YOUR LOCATION**",
                 $"Player: {player}",
                 $"Location: {loc}",
-                $"Detected: {time}"),
+                $"Time: {time}"),
 
             EventType.Conflict => string.Join("\n",
                 "⚔️ **ROB RUN — CONFLICT START FOR DISTRICTS**",
-                $"Detected: {time}"),
+                $"Time: {time}"),
 
-            _ => $"ℹ️ **ROB RUN — ALARM**\nDetected: {time}\n{ev.RawText}"
+            _ => $"ℹ️ **ROB RUN — ALARM**\nTime: {time}\n{ev.RawText}"
         };
+    }
+}
+
+file static class TimeZoneExtensions
+{
+    public static string GetAbbreviation(this TimeZoneInfo tz, DateTime localTime)
+    {
+        // Use the display name's abbreviation where possible, fall back to offset
+        var isDst    = tz.IsDaylightSavingTime(localTime);
+        var name     = isDst ? tz.DaylightName : tz.StandardName;
+        // Extract initials (e.g. "AUS Eastern Standard Time" → "AEST")
+        var parts    = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var abbrev   = string.Concat(parts.Where(p => char.IsUpper(p[0])).Select(p => p[0]));
+        return abbrev.Length >= 2 ? abbrev : tz.GetUtcOffset(localTime).ToString(@"UTC\+hh\:mm");
     }
 }

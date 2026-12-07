@@ -21,9 +21,9 @@ public sealed class ChatMonitor : IDisposable
 
     public bool IsRunning => _task is { IsCompleted: false };
 
-    public event Action<AlarmEvent>? EventDetected;
-    public event Action<string>?     StatusChanged;
-    public event Action<string>?     OcrTextSampled;
+    public event Action<DetectionRecord>? DetectionRecorded;
+    public event Action<string>?          StatusChanged;
+    public event Action<string>?          OcrTextSampled;
 
     public ChatMonitor(
         ICaptureService capture,
@@ -73,7 +73,6 @@ public sealed class ChatMonitor : IDisposable
 
                 var ocr = await _ocr.RecogniseAsync(frame, ct);
 
-                // Broadcast raw OCR text for the debug preview panel
                 if (!string.IsNullOrWhiteSpace(ocr.Text))
                     OcrTextSampled?.Invoke(ocr.Text);
 
@@ -97,7 +96,6 @@ public sealed class ChatMonitor : IDisposable
                 }
 
                 var ev = parsed.ToAlarmEvent();
-                EventDetected?.Invoke(ev);
                 await SendToDiscordAsync(ev, ct);
             }
             catch (OperationCanceledException) { break; }
@@ -113,26 +111,35 @@ public sealed class ChatMonitor : IDisposable
 
     private async Task SendToDiscordAsync(AlarmEvent ev, CancellationToken ct)
     {
-        var channelId = ev.EventType switch
+        var (channelId, label) = ev.EventType switch
         {
-            EventType.Personal => _settings.PersonalEnabled ? _settings.PersonalChannelId : null,
-            EventType.Clan     => _settings.ClanEnabled     ? _settings.ClanChannelId     : null,
-            EventType.Location => _settings.LocationEnabled ? _settings.LocationChannelId : null,
-            EventType.Conflict => _settings.ConflictEnabled ? _settings.ConflictChannelId : null,
-            _                  => null
+            EventType.Personal => (_settings.PersonalEnabled ? _settings.PersonalChannelId : null, "Personal"),
+            EventType.Clan     => (_settings.ClanEnabled     ? _settings.ClanChannelId     : null, "Clan"),
+            EventType.Location => (_settings.LocationEnabled ? _settings.LocationChannelId : null, "Location"),
+            EventType.Conflict => (_settings.ConflictEnabled ? _settings.ConflictChannelId : null, "Conflict"),
+            _                  => (null, "—")
         };
 
-        if (string.IsNullOrWhiteSpace(channelId)) return;
+        if (string.IsNullOrWhiteSpace(channelId))
+        {
+            DetectionRecorded?.Invoke(DetectionRecord.FromEvent(ev, "No channel configured", success: false));
+            return;
+        }
 
+        bool success;
         try
         {
             await _discord.SendMessageAsync(channelId, MessageFormatter.Format(ev), ct);
             StatusChanged?.Invoke($"Alert sent: {ev.EventType}");
+            success = true;
         }
         catch (Exception ex)
         {
             StatusChanged?.Invoke($"Discord send failed: {ex.Message}");
+            success = false;
         }
+
+        DetectionRecorded?.Invoke(DetectionRecord.FromEvent(ev, label, success));
     }
 
     public void Dispose()
