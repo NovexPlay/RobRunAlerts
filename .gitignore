@@ -9,9 +9,9 @@
 *.userosscache
 *.sln.docstates
 
-# Screenshots — keep the directory, ignore the actual image files
-# (tracked separately; remove this line if you want screenshots in git)
-# screenshots/
+# screenshots/ is for screenshots of the program (README, releases).
+# Real in-game OCR captures stay local only — they show other players' names.
+tests/fixtures/real/
 
 # Settings (contains bot token)
 **/settings.json

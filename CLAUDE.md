@@ -36,7 +36,7 @@ as bright scenery, so grey cannot be keyed on colour alone.
 `TesseractOcrEngine` therefore: keys on the pass colour (red/yellow), finds text-line
 bands from that colour (rejecting narrow blobs: icons, window frames), and accepts grey
 ink only in the timestamp column left of each line. Each line is OCR'd separately
-(PSM SingleLine). Reproduce offline: crop `screenshots/*.jpg` to the capture region
+(PSM SingleLine). Reproduce offline: crop the in-game captures in `tests/fixtures/real/` to the capture region
 and run the same steps with the `tesseract` CLI before changing thresholds.
 
 To see what Tesseract actually receives: the **Save captures** toggle in the OCR Debug
@@ -137,7 +137,8 @@ start over its timestamp, deleting it. Coloured ink is clipped to the text's own
 Wrapped-message joining uses `TextLine.HasTimestamp` (grey pixels in the timestamp
 column ≥ 8 × line height; real timestamps ~470–650 px, "Chat" lines ≤ ~70), never the
 OCR text — a misread timestamp once joined two separate messages. Regression captures live in
-`screenshots/` (`*.png` = exact engine input at the region in force when saved; re-crop
+`tests/fixtures/real/` (local only, gitignored — never commit in-game captures; `screenshots/`
+is for screenshots of the program) (`*.png` = exact engine input at the region in force when saved; re-crop
 older ones to the current region before testing). Every line must read exactly.
 
 ### What is sent to Discord — user-defined rules only
