@@ -48,7 +48,19 @@ public sealed class WindowsOcrEngine : IOcrEngine
         stream.Seek(0);
 
         var decoder = await BitmapDecoder.CreateAsync(stream);
+
+        // Scale up before OCR — Windows OCR needs ~40px font height for reliable reads.
+        // Game chat text is ~15-18px; 3× brings it to ~45-54px.
+        var transform = new BitmapTransform
+        {
+            ScaledWidth       = (uint)(frame.Width  * 3),
+            ScaledHeight      = (uint)(frame.Height * 3),
+            InterpolationMode = BitmapInterpolationMode.Fant
+        };
         return await decoder.GetSoftwareBitmapAsync(
-            BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+            BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+            transform,
+            ExifOrientationMode.IgnoreExifOrientation,
+            ColorManagementMode.DoNotColorManage);
     }
 }
