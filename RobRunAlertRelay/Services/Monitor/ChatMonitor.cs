@@ -189,11 +189,14 @@ public sealed class ChatMonitor : IDisposable
     private static EventType? ClassifyRed(string text)
     {
         // Require a game timestamp (HH:MM) — all chat messages include one.
-        // Filters: signs, HUD labels, garbled OCR, single words, all-caps environment text.
         if (!GameTimePattern.IsMatch(text))
             return null;
 
-        return EventType.Alert;
+        // Only relay known red message types — do not send arbitrary chat dumps to Discord.
+        if (text.Contains("Bank Vault", StringComparison.OrdinalIgnoreCase))
+            return EventType.Alert;
+
+        return null;
     }
 
     // Yellow system message classifier — only known types are relayed.
