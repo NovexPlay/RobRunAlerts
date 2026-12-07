@@ -28,7 +28,7 @@ public sealed class AppSettings
     public bool   LocationEnabled     { get; set; } = false;
 
     // ── Capture ──────────────────────────────────────────────────────────────
-    public int   PollIntervalMs       { get; set; } = 500;
+    public int   PollIntervalMs       { get; set; } = 2000;
     public float OcrMinConfidence     { get; set; } = 0f;
 
     // Chat region as fractions of the game window — derived from 4K screenshot.

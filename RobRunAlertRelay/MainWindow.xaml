@@ -76,26 +76,22 @@
                                 discord.com/developers/applications
                             </Hyperlink>
                         </TextBlock>
-                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">2. If prompted, tick <Run FontWeight="SemiBold">Build a Bot</Run> and click <Run FontWeight="SemiBold">Continue to Portal</Run>.</TextBlock>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">2. If a welcome screen appears, tick <Run FontWeight="SemiBold">Build a Bot</Run> and click <Run FontWeight="SemiBold">Continue to Portal</Run>. Otherwise you land directly on the portal.</TextBlock>
                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">3. Click <Run FontWeight="SemiBold">New Application</Run> → give it a name (e.g. ROB RUN Alerts) → <Run FontWeight="SemiBold">Create</Run>.</TextBlock>
                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">4. In the left sidebar click <Run FontWeight="SemiBold">Bot</Run> → <Run FontWeight="SemiBold">Reset Token</Run> → copy the token.</TextBlock>
 
                         <TextBlock FontWeight="SemiBold" Margin="0,0,0,4">Step 2 — Invite the bot to your server</TextBlock>
-                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">1. In the left sidebar click <Run FontWeight="SemiBold">OAuth2</Run> → <Run FontWeight="SemiBold">URL Generator</Run>.</TextBlock>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">1. In the left sidebar click <Run FontWeight="SemiBold">OAuth2</Run>. On that page find the <Run FontWeight="SemiBold">URL Generator</Run> section.</TextBlock>
                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">2. Under Scopes tick <Run FontWeight="SemiBold">bot</Run>.</TextBlock>
                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">3. Under Bot Permissions tick <Run FontWeight="SemiBold">Send Messages</Run> only.</TextBlock>
-                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">4. Copy the generated URL at the bottom → open it in a browser.</TextBlock>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">4. Copy the generated URL at the bottom of the page → open it in a browser.</TextBlock>
                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">5. Select your Discord server → <Run FontWeight="SemiBold">Authorise</Run>.</TextBlock>
 
-                        <TextBlock FontWeight="SemiBold" Margin="0,0,0,4">Step 3 — Get a channel ID</TextBlock>
-                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">1. In Discord open <Run FontWeight="SemiBold">User Settings</Run> (gear icon) → <Run FontWeight="SemiBold">Advanced</Run> → enable <Run FontWeight="SemiBold">Developer Mode</Run>.</TextBlock>
-                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">2. Right-click the channel you want alerts sent to → <Run FontWeight="SemiBold">Copy Channel ID</Run>.</TextBlock>
-                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">3. Repeat for Conflict if you want a separate channel (or use the same one).</TextBlock>
-
-                        <TextBlock FontWeight="SemiBold" Margin="0,0,0,4">Step 4 — Configure and test</TextBlock>
-                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">1. Click <Run FontWeight="SemiBold">Settings</Run> → paste your bot token and channel ID(s) → Save.</TextBlock>
-                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">2. Click <Run FontWeight="SemiBold">Test Discord</Run> — a test message should appear in your channel within seconds.</TextBlock>
-                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,16">3. Launch ROB RUN, then click <Run FontWeight="SemiBold">▶ Start Monitoring</Run>.</TextBlock>
+                        <TextBlock FontWeight="SemiBold" Margin="0,0,0,4">Step 3 — Configure this app and test</TextBlock>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">1. Click <Run FontWeight="SemiBold">Settings</Run> (the button above) → paste your bot token → click <Run FontWeight="SemiBold">Load Servers</Run>.</TextBlock>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">2. Select your server, then pick the channel for each alert type from the dropdowns → <Run FontWeight="SemiBold">Save</Run>.</TextBlock>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,2">3. Click <Run FontWeight="SemiBold">Test Discord</Run> — a test message should appear in your channel within seconds.</TextBlock>
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,16">4. Launch ROB RUN, then click <Run FontWeight="SemiBold">▶ Start Monitoring</Run>.</TextBlock>
 
                         <Separator Margin="0,0,0,12"/>
 

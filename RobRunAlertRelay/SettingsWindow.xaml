@@ -1,7 +1,7 @@
 <Window x:Class="RobRunAlertRelay.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Settings" Width="480" Height="460"
+        Title="Settings — ROB RUN Alert Relay" Width="480" Height="460"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize">
     <Grid Margin="16">
@@ -11,73 +11,95 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="ROB RUN Alert Relay — Settings"
-                   FontWeight="SemiBold" Margin="0,0,0,12"/>
+        <TextBlock Grid.Row="0" Text="Settings" FontWeight="SemiBold"
+                   FontSize="13" Margin="0,0,0,12"/>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
         <StackPanel>
 
-            <!-- Bot token -->
-            <TextBlock Text="Discord Bot Token" Margin="0,0,0,2"/>
-            <PasswordBox x:Name="BotTokenBox" Margin="0,0,0,12"/>
+            <!-- Bot token + load -->
+            <TextBlock Text="Bot Token" Margin="0,0,0,2"/>
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <PasswordBox x:Name="BotTokenBox" Margin="0,0,6,0"/>
+                <Button Grid.Column="1" Content="Load Servers"
+                        Click="LoadServers_Click" Padding="10,4"
+                        x:Name="LoadBtn"/>
+            </Grid>
+            <TextBlock x:Name="LoadStatusText" Foreground="Gray"
+                       FontSize="11" Margin="0,0,0,10" TextWrapping="Wrap"/>
+
+            <!-- Server picker -->
+            <TextBlock Text="Server" Margin="0,0,0,2"/>
+            <ComboBox x:Name="GuildBox" Margin="0,0,0,12"
+                      DisplayMemberPath="Name"
+                      SelectionChanged="GuildBox_SelectionChanged"
+                      IsEnabled="False"/>
 
             <Separator Margin="0,0,0,12"/>
 
-            <!-- Channel IDs -->
-            <TextBlock Text="Channel IDs  (leave blank to disable that alert type)"
-                       Foreground="Gray" Margin="0,0,0,8"/>
-
-            <Grid Margin="0,0,0,6">
+            <!-- Alert channel -->
+            <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="110"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="80"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center">
-                    <Run Text="Alert" FontWeight="SemiBold"/>
-                    <Run Text=" (red)" Foreground="Red"/>
-                </TextBlock>
-                <TextBox  Grid.Column="1" x:Name="AlertChannelBox" Margin="8,0"/>
-                <CheckBox Grid.Column="2" x:Name="AlertEnabledBox"
-                          Content="Enabled" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Margin="0,0,0,2">
+                        <Run Text="Alert channel" FontWeight="SemiBold"/>
+                        <Run Text=" — red text in chat" Foreground="Gray" FontSize="11"/>
+                    </TextBlock>
+                    <ComboBox x:Name="AlertChannelBox" DisplayMemberPath="Name"
+                              IsEnabled="False"/>
+                </StackPanel>
+                <CheckBox Grid.Column="1" x:Name="AlertEnabledBox"
+                          Content="Enabled" VerticalAlignment="Bottom"
+                          Margin="8,0,0,2"/>
             </Grid>
 
+            <!-- Conflict channel -->
             <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="110"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="80"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center">
-                    <Run Text="Conflict" FontWeight="SemiBold"/>
-                    <Run Text=" (yellow)" Foreground="#B8860B"/>
-                </TextBlock>
-                <TextBox  Grid.Column="1" x:Name="ConflictChannelBox" Margin="8,0"/>
-                <CheckBox Grid.Column="2" x:Name="ConflictEnabledBox"
-                          Content="Enabled" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Margin="0,0,0,2">
+                        <Run Text="Conflict channel" FontWeight="SemiBold"/>
+                        <Run Text=" — yellow text in chat" Foreground="Gray" FontSize="11"/>
+                    </TextBlock>
+                    <ComboBox x:Name="ConflictChannelBox" DisplayMemberPath="Name"
+                              IsEnabled="False"/>
+                </StackPanel>
+                <CheckBox Grid.Column="1" x:Name="ConflictEnabledBox"
+                          Content="Enabled" VerticalAlignment="Bottom"
+                          Margin="8,0,0,2"/>
             </Grid>
 
             <Separator Margin="0,0,0,12"/>
 
-            <!-- Capture settings -->
+            <!-- Capture -->
             <TextBlock Text="Capture" Foreground="Gray" Margin="0,0,0,8"/>
-
-            <Grid Margin="0,0,0,6">
+            <Grid Margin="0,0,0,4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="180"/>
                     <ColumnDefinition Width="70"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="Screenshot interval (ms)" VerticalAlignment="Center"/>
-                <TextBox   Grid.Column="1" x:Name="PollIntervalBox" Margin="8,0,0,0"/>
-                <TextBlock Grid.Column="2" Text="  200–2000 recommended"
+                <TextBox Grid.Column="1" x:Name="PollIntervalBox" Margin="8,0,0,0"/>
+                <TextBlock Grid.Column="2" Text="  default: 2000"
                            Foreground="Gray" VerticalAlignment="Center" FontSize="11"/>
             </Grid>
 
         </StackPanel>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+        <StackPanel Grid.Row="2" Orientation="Horizontal"
+                    HorizontalAlignment="Right" Margin="0,8,0,0">
             <Button Content="Save"   Width="80" Margin="0,0,8,0" Click="Save_Click"/>
             <Button Content="Cancel" Width="80" Click="Cancel_Click"/>
         </StackPanel>
