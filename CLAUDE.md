@@ -110,6 +110,12 @@ records keeps an equal item selected and `SelectionChanged` never fires, so anyt
 loaded from that handler (e.g. a server's channels) silently goes stale. After a
 refresh, load dependent data explicitly (`LoadServers_Click` → `LoadChannelsAsync`).
 
+### Icons
+Red alarm siren. `Assets/app.ico` (exe + windows, 16–256 px), `Assets/tray.ico`
+(simplified, no rays — rays blur at tray size), `Assets/logo.png` (sidebar, 64 px).
+Each size range has its own SVG in `Assets/src/`; render with a browser (ImageMagick's
+built-in SVG renderer draws strokes wrong) and rebuild the .ico from the PNGs.
+
 ### Title bar
 The native title bar is kept and darkened by `DarkTitleBar.Apply(window)` (DWM
 attributes; Win11 also gets exact colours). Call it in every window's

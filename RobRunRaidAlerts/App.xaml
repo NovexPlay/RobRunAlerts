@@ -5,7 +5,8 @@
              xmlns:local="clr-namespace:RobRunRaidAlerts"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-        <tb:TaskbarIcon x:Key="TrayIcon" ToolTipText="Rob Run Raid Alerts"/>
+        <tb:TaskbarIcon x:Key="TrayIcon" ToolTipText="Rob Run Raid Alerts"
+                        IconSource="pack://application:,,,/Assets/tray.ico"/>
         <BooleanToVisibilityConverter x:Key="BoolVis"/>
         <local:BoolToGreenGreyConverter x:Key="BoolToGreenGrey"/>
     </Application.Resources>

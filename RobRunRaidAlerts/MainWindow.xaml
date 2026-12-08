@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Rob Run Raid Alerts"
+        Icon="pack://application:,,,/Assets/app.ico"
         Width="820" Height="600"
         MinWidth="620" MinHeight="440"
         WindowStartupLocation="CenterScreen"
@@ -486,19 +487,9 @@
                 <Border Grid.Row="0" BorderBrush="#21262D" BorderThickness="0,0,0,1"
                         Padding="14,18,14,14">
                     <StackPanel Orientation="Horizontal">
-                        <Border Width="28" Height="28" CornerRadius="7" Margin="0,0,9,0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#00E584" Offset="0"/>
-                                    <GradientStop Color="#00A86B" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Viewbox Width="13" Height="13" Stretch="Uniform">
-                                <Path Data="M12,2 L2,6.5 L2,14.5 L12,19 L22,14.5 L22,6.5 Z"
-                                      Stroke="White" StrokeThickness="2" Fill="Transparent"
-                                      StrokeLineJoin="Round"/>
-                            </Viewbox>
-                        </Border>
+                        <Image Source="pack://application:,,,/Assets/logo.png"
+                               Width="28" Height="28" Margin="0,0,9,0"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="ROB RUN" FontWeight="Bold" FontSize="11"
                                        Foreground="#E6EDF3"/>
