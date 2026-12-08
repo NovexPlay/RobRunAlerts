@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RobRunRaidAlerts.Models;
@@ -183,29 +184,35 @@ public sealed partial class MainViewModel : ViewModelBase
     partial void OnOcrDebugLogChanged(string value) => OnPropertyChanged(nameof(DebugOffHintVisible));
 
     // "Delete captures" needs a second click within 4 s — the files may be needed for a report.
+    // Synchronous command + timer on purpose: an async [RelayCommand] disables its button
+    // while the method runs, so a Task.Delay wait made the second click impossible.
     [ObservableProperty] private string _deleteCapturesLabel = "Delete captures";
-    private bool _confirmingDelete;
+    private DispatcherTimer? _deleteConfirmTimer;
 
     [RelayCommand]
-    private async Task DeleteCapturesAsync()
+    private void DeleteCaptures()
     {
-        if (!_confirmingDelete)
+        if (_deleteConfirmTimer is null)
         {
-            _confirmingDelete   = true;
             DeleteCapturesLabel = "Click again to delete";
-            await Task.Delay(TimeSpan.FromSeconds(4));
-            if (_confirmingDelete)
-            {
-                _confirmingDelete   = false;
-                DeleteCapturesLabel = "Delete captures";
-            }
+            _deleteConfirmTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            _deleteConfirmTimer.Tick += (_, _) => ResetDeleteConfirm();
+            _deleteConfirmTimer.Start();
             return;
         }
 
-        _confirmingDelete   = false;
+        ResetDeleteConfirm();
+        var (deleted, failed) = TesseractOcrEngine.DeleteCaptures();
+        StatusText = failed > 0
+            ? $"Deleted {deleted} file(s); {failed} couldn't be deleted (in use?)."
+            : deleted == 0 ? "No saved captures to delete." : $"Deleted {deleted} capture file(s).";
+    }
+
+    private void ResetDeleteConfirm()
+    {
+        _deleteConfirmTimer?.Stop();
+        _deleteConfirmTimer = null;
         DeleteCapturesLabel = "Delete captures";
-        var count  = TesseractOcrEngine.DeleteCaptures();
-        StatusText = count == 0 ? "No saved captures to delete." : $"Deleted {count} saved capture(s).";
     }
 
     [RelayCommand]

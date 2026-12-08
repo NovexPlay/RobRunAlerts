@@ -338,23 +338,20 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     /// shown in OCR Debug. Skipped when the text equals the last saved capture, so a
     /// line sitting on screen isn't saved every poll.
     /// </summary>
-    /// <summary>Deletes all saved captures ("Delete captures" in OCR Debug). Returns how many sets were deleted.</summary>
-    public static int DeleteCaptures()
+    /// <summary>Deletes all saved capture files ("Delete captures" in OCR Debug).</summary>
+    public static (int Deleted, int Failed) DeleteCaptures()
     {
-        if (!Directory.Exists(CapturesDir)) return 0;
-        int deleted = 0;
+        if (!Directory.Exists(CapturesDir)) return (0, 0);
+        int deleted = 0, failed = 0;
         foreach (var file in new DirectoryInfo(CapturesDir).GetFiles())
         {
-            if (file.Extension is not (".png" or ".txt")) continue;
-            try
-            {
-                file.Delete();
-                if (file.Name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)) deleted++;
-            }
-            catch (IOException) { }                 // being written right now — skip it
-            catch (UnauthorizedAccessException) { }
+            if (!file.Extension.Equals(".png", StringComparison.OrdinalIgnoreCase) &&
+                !file.Extension.Equals(".txt", StringComparison.OrdinalIgnoreCase)) continue;
+            try { file.Delete(); deleted++; }
+            catch (IOException) { failed++; }                 // open elsewhere / being written
+            catch (UnauthorizedAccessException) { failed++; }
         }
-        return deleted;
+        return (deleted, failed);
     }
 
     private void SaveCapture(CapturedFrame frame, byte[] ink, string text)
