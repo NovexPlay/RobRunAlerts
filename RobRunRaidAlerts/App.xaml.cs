@@ -54,6 +54,12 @@ public partial class App : Application
             }
         }
 
+        // Run below the game's priority: OCR uses CPU in bursts every few seconds, and the
+        // game should always win when both want the CPU.
+        try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass =
+                  System.Diagnostics.ProcessPriorityClass.BelowNormal; }
+        catch { }
+
         var settings = AppSettings.Load();
         _discord = new DiscordClient(settings);
 

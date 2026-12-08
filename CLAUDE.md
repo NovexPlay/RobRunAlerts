@@ -202,6 +202,15 @@ quoted line) was confirmed by the user on 2026-12-08: keep it as is.
 
 ---
 
+## CPU and memory
+- Tesseract is the main CPU cost. `TesseractOcrEngine` keeps the previous capture's lines
+  (ink rows → text); a line whose ink is pixel-identical reuses that read instead of
+  being OCR'd again (same input, same output). Keep this when changing preprocessing.
+- The process runs at BelowNormal priority (`App.OnStartup`) so the game always wins.
+- `GameWindowFound` is raised only when the value changes.
+- The tessdata_best model is most of the memory (~100 MB+). tessdata_fast would use less
+  but reads worse; don't switch without testing against `tests/fixtures/real/`.
+
 ## OCR Debug — what to show
 
 OCR Debug is a user-facing diagnostic tool, not a developer log.

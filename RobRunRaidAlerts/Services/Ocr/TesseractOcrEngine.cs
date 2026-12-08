@@ -26,6 +26,11 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     private readonly AppSettings     _settings;
     // Last saved text: a capture is saved only when what was read changes.
     private string? _lastSavedText;
+    // Lines read in the previous capture: (ink rows, cleaned text, confidence). Tesseract is
+    // the main CPU cost; a line whose ink is pixel-identical to last time (chat sitting
+    // still while the player is AFK) reuses that read instead of being OCR'd again.
+    // Same input gives the same output, so this changes nothing but CPU time.
+    private List<(byte[] Ink, string Text, float Conf)> _lineCache = new();
 
     public TesseractOcrEngine(AppSettings settings)
     {
@@ -53,17 +58,16 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
             // Each detected chat line is OCR'd on its own (SingleLine). Whole-block
             // recognition relies on Tesseract's layout analysis, which can drop lines.
             var lines = new List<OcrLine>();
+            var cache = new List<(byte[] Ink, string Text, float Conf)>(textLines.Count);
             bool prevHasTimestamp = false;
             foreach (var line in textLines)
             {
                 ct.ThrowIfCancellationRequested();
-                var bmp = Render(ink, frame.Width, line.Top, line.Bottom - line.Top + 1);
-
-                using var pix  = Pix.LoadFromMemory(bmp);
-                using var page = _engine.Process(pix, PageSegMode.SingleLine);
-                var text = CleanLine(page.GetText());
+                int lineH = line.Bottom - line.Top + 1;
+                var rows  = ink.AsSpan(line.Top * frame.Width, lineH * frame.Width);
+                var (text, conf) = ReadLine(rows, ink, frame.Width, line.Top, lineH);
+                cache.Add((rows.ToArray(), text, conf));
                 if (text.Length == 0) continue;
-                float conf = page.GetMeanConfidence();
 
                 // The game wraps long messages: the continuation line has no timestamp.
                 // Join it onto the timestamped message above. Timestamp presence is
@@ -83,11 +87,26 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
                 prevHasTimestamp = line.HasTimestamp;
             }
 
+            _lineCache = cache;
             var result = new OcrResult(lines);
             if (_settings.SaveOcrCaptures)
                 SaveCapture(frame, ink, result.Text);
             return result;
         }, ct);
+    }
+
+    /// <summary>OCRs one line, or reuses last capture's read if its ink is identical.</summary>
+    private (string Text, float Conf) ReadLine(ReadOnlySpan<byte> rows, byte[] ink, int w, int top, int h)
+    {
+        foreach (var c in _lineCache)
+            if (rows.SequenceEqual(c.Ink))
+                return (c.Text, c.Conf);
+
+        var bmp = Render(ink, w, top, h);
+        using var pix  = Pix.LoadFromMemory(bmp);
+        using var page = _engine.Process(pix, PageSegMode.SingleLine);
+        var text = CleanLine(page.GetText());
+        return (text, text.Length == 0 ? 0f : page.GetMeanConfidence());
     }
 
     // ── Preprocessing ────────────────────────────────────────────────────────

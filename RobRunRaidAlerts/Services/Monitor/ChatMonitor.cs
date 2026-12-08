@@ -18,6 +18,7 @@ public sealed class ChatMonitor : IDisposable
     private readonly AppSettings     _settings;
 
     private CancellationTokenSource? _cts;
+    private bool? _gameFound;   // last value raised, so the UI is only told about changes
     private Task? _task;
 
     public bool IsRunning => _task is { IsCompleted: false };
@@ -64,11 +65,11 @@ public sealed class ChatMonitor : IDisposable
                 var frame = await _capture.CaptureAsync(ct);
                 if (frame is null)
                 {
-                    GameWindowFound?.Invoke(false);
+                    SetGameFound(false);
                     await Task.Delay(2000, ct);
                     continue;
                 }
-                GameWindowFound?.Invoke(true);
+                SetGameFound(true);
 
                 // One OCR pass reads every system-message line, whatever its colour.
                 // Every capture is fed to the tracker, even with no lines, so lines
@@ -86,6 +87,13 @@ public sealed class ChatMonitor : IDisposable
 
             await Task.Delay(_settings.PollIntervalMs, ct);
         }
+    }
+
+    private void SetGameFound(bool found)
+    {
+        if (_gameFound == found) return;
+        _gameFound = found;
+        GameWindowFound?.Invoke(found);
     }
 
     private async Task SendToDiscordAsync(AlarmEvent ev, CancellationToken ct)
