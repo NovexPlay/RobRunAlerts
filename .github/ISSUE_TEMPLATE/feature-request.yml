@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an idea or something you'd like the app to do.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like?
+      description: Describe the feature, and what it would help you with.
+      placeholder: "e.g. Ping a Discord role when a raid alarm comes in, so my clan gets notified."
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: If it's about a chat message, paste the exact text or drag in a screenshot.
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else?

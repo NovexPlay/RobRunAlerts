@@ -40,10 +40,21 @@ it starts and shows "Update available" in the bottom bar when there's one waitin
 
 ## Ideas, bugs and missed alarms
 
-Got an idea for a feature, or did it miss an alarm? [Open an issue](../../issues/new) and
-tell us what happened. If an alarm was missed or read wrong, turn on Save captures in the
-OCR Debug tab, wait for it to happen again, and attach those files. They show us exactly
-what the app saw, which makes it much quicker to fix.
+[Open an issue](../../issues/new/choose) and pick a form:
+
+- **Missed or wrong alarm** if an alarm didn't reach Discord or came through wrong. Turn on
+  Save captures in the OCR Debug tab first, and attach those files. They show us exactly what
+  the app saw, which makes it much quicker to fix.
+- **Feature request** for anything you'd like it to do.
+
+## Roadmap
+
+**Code signing.** Right now the app isn't signed, so Windows shows a "Windows protected your
+PC" warning the first time you run it (click "More info" and then "Run anyway"). Signing
+attaches a certificate to the app that proves it comes from us and hasn't been changed by
+anyone else. Windows trusts signed apps, so the warning goes away. The certificate costs a
+few hundred dollars a year, so we'll add it once donations cover it. If you'd like to help,
+[buy us a coffee](https://ko-fi.com/novexplay).
 
 ## Building it yourself
 

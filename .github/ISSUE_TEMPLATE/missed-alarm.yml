@@ -1,0 +1,92 @@
+name: Missed or wrong alarm
+description: An alarm didn't reach Discord, or the message was read wrong.
+title: "[Missed alarm] "
+labels: ["missed alarm"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. The captures and your screen setup are what let us fix it,
+        so please fill in as much as you can.
+
+        **Before you start:** in the app, open **OCR Debug** and turn on **Save captures**.
+        Wait for the alarm to show in chat again, then click **Open folder**.
+  - type: dropdown
+    id: what
+    attributes:
+      label: What happened?
+      options:
+        - The alarm showed in chat but nothing was sent to Discord
+        - A message was sent to Discord, but the text was wrong
+        - Something was sent that wasn't an alarm
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: The alarm
+      description: What did the alarm say in game, and roughly what time did it appear (the HH:MM shown in chat)?
+      placeholder: "e.g. 21:47 Your security alarm at ... was triggered"
+    validations:
+      required: true
+  - type: textarea
+    id: captures
+    attributes:
+      label: Captures
+      description: |
+        Drag in the files from that time from the captures folder (OCR Debug → Open folder):
+        the `.png`, `.ocr.png` and `.txt` with the same time in the name. You can zip them first.
+        Note: issues are public, and captures can show other players' names in chat.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Full screenshot (optional)
+      description: A screenshot of the whole game window with the alarm in chat helps us check where the chat sits on your screen.
+  - type: dropdown
+    id: resolution
+    attributes:
+      label: Screen resolution
+      options:
+        - 1920 × 1080 (1080p)
+        - 2560 × 1440 (1440p)
+        - 3840 × 2160 (4K)
+        - Ultrawide (e.g. 3440 × 1440)
+        - Other (say below)
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How is ROB RUN running?
+      options:
+        - Fullscreen
+        - Borderless window
+        - Windowed
+    validations:
+      required: true
+  - type: input
+    id: scaling
+    attributes:
+      label: Windows display scaling
+      description: Settings → System → Display → Scale
+      placeholder: "e.g. 150%"
+  - type: checkboxes
+    id: party
+    attributes:
+      label: Party
+      options:
+        - label: The party member bar was showing (it moves the chat up)
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown at the bottom right of the app, e.g. v0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else?
+      description: Other resolution, multiple monitors, anything unusual.
