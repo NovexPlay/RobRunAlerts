@@ -30,30 +30,45 @@ public partial class MainWindow : Window
             PopulateSettingsFields();
         }
 
-        NavList.SelectedIndex = 0;
+        NavDetections.IsChecked = true;
     }
 
     // ── Navigation ───────────────────────────────────────────────────────────
 
-    private void NavList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    // Sidebar items are RadioButtons in one group (main nav at the top, Setup guide and
+    // Settings at the bottom). Checked fires once for the item being switched to.
+    private void Nav_Checked(object sender, RoutedEventArgs e)
     {
+        if (DetectionsPanel is null) return;   // during InitializeComponent
+
         DetectionsPanel.Visibility = Visibility.Collapsed;
         SettingsPanel.Visibility   = Visibility.Collapsed;
         SetupPanel.Visibility      = Visibility.Collapsed;
         OcrPanel.Visibility        = Visibility.Collapsed;
 
-        switch (NavList.SelectedIndex)
+        if (sender == NavDetections)
         {
-            case 0: DetectionsPanel.Visibility = Visibility.Visible; break;
-            case 1:
-                SettingsPanel.Visibility = Visibility.Visible;
-                // Re-read servers and channels from Discord on every visit, so channels
-                // created or deleted in Discord show up without restarting the app.
-                if (!string.IsNullOrWhiteSpace(BotTokenBox.Password) && LoadBtn.IsEnabled)
-                    LoadServers_Click(this, new RoutedEventArgs());
-                break;
-            case 2: SetupPanel.Visibility = Visibility.Visible; break;
-            case 3: OcrPanel.Visibility   = Visibility.Visible; break;
+            DetectionsPanel.Visibility = Visibility.Visible;
+            PageTitle.Text = "DETECTIONS";
+        }
+        else if (sender == NavOcr)
+        {
+            OcrPanel.Visibility = Visibility.Visible;
+            PageTitle.Text = "OCR DEBUG";
+        }
+        else if (sender == NavSetup)
+        {
+            SetupPanel.Visibility = Visibility.Visible;
+            PageTitle.Text = "SETUP GUIDE";
+        }
+        else if (sender == NavSettings)
+        {
+            SettingsPanel.Visibility = Visibility.Visible;
+            PageTitle.Text = "SETTINGS";
+            // Re-read servers and channels from Discord on every visit, so channels
+            // created or deleted in Discord show up without restarting the app.
+            if (!string.IsNullOrWhiteSpace(BotTokenBox.Password) && LoadBtn.IsEnabled)
+                LoadServers_Click(this, new RoutedEventArgs());
         }
     }
 
@@ -239,7 +254,7 @@ public partial class MainWindow : Window
     private void ShowSavedBriefly()
     {
         SaveStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
-            System.Windows.Media.Color.FromRgb(0, 229, 132));
+            System.Windows.Media.Color.FromRgb(0x22, 0xC5, 0x5E));
         SaveStatusText.Text = "Auto-saved ✓";
 
         _saveTimer?.Stop();
@@ -261,6 +276,26 @@ public partial class MainWindow : Window
     {
         Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
         e.Handled = true;
+    }
+
+    // ── Self-test (release build) ────────────────────────────────────────────
+
+    /// <summary>
+    /// Lays out every page without showing the window, so control templates and icons are
+    /// built. Called by App's --selftest in the release workflow.
+    /// </summary>
+    internal void SelfTestLayout()
+    {
+        var root = (FrameworkElement)Content;
+        foreach (UIElement panel in new UIElement[] { DetectionsPanel, SettingsPanel, SetupPanel, OcrPanel })
+        {
+            DetectionsPanel.Visibility = SettingsPanel.Visibility =
+                SetupPanel.Visibility = OcrPanel.Visibility = Visibility.Collapsed;
+            panel.Visibility = Visibility.Visible;
+            root.Measure(new Size(Width, Height));
+            root.Arrange(new Rect(0, 0, Width, Height));
+            root.UpdateLayout();
+        }
     }
 
     // ── Window behaviour ─────────────────────────────────────────────────────

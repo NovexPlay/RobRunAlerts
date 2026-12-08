@@ -6,8 +6,8 @@
         Width="420" SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
-        Background="#0D1117"
-        Foreground="#E6EDF3"
+        Background="#0B0B0D"
+        Foreground="#F4F4F5"
         FontFamily="Segoe UI"
         Closing="Window_Closing">
 
@@ -16,8 +16,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
-                        <Border Background="#21262D" CornerRadius="4">
-                            <Border x:Name="PART_Indicator" Background="#00E584"
+                        <Border Background="#232328" CornerRadius="4">
+                            <Border x:Name="PART_Indicator" Background="#FACC15"
                                     CornerRadius="4" HorizontalAlignment="Left"/>
                         </Border>
                     </ControlTemplate>
@@ -27,12 +27,12 @@
 
         <Style x:Key="GhostBtn" TargetType="Button">
             <Setter Property="Background"       Value="Transparent"/>
-            <Setter Property="Foreground"       Value="#E6EDF3"/>
+            <Setter Property="Foreground"       Value="#F4F4F5"/>
             <Setter Property="FontSize"         Value="12.5"/>
             <Setter Property="Padding"          Value="20,8"/>
             <Setter Property="Cursor"           Value="Hand"/>
             <Setter Property="BorderThickness"  Value="1"/>
-            <Setter Property="BorderBrush"      Value="#30363D"/>
+            <Setter Property="BorderBrush"      Value="#2A2A2F"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -40,13 +40,13 @@
                         <Border x:Name="Root" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background"  Value="#0AFFFFFF"/>
-                                <Setter TargetName="Root" Property="BorderBrush" Value="#484F58"/>
+                                <Setter TargetName="Root" Property="Background"  Value="#222227"/>
+                                <Setter TargetName="Root" Property="BorderBrush" Value="#71717A"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -59,31 +59,20 @@
 
         <!-- Header -->
         <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
-            <Border Width="32" Height="32" CornerRadius="8" Margin="0,0,12,0">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#00E584" Offset="0"/>
-                        <GradientStop Color="#00A86B" Offset="1"/>
-                    </LinearGradientBrush>
-                </Border.Background>
-                <Viewbox Width="14" Height="14">
-                    <Path Data="M12,2 L2,6.5 L2,14.5 L12,19 L22,14.5 L22,6.5 Z"
-                          Stroke="White" StrokeThickness="2" Fill="Transparent"
-                          StrokeLineJoin="Round"/>
-                </Viewbox>
-            </Border>
+            <Image Source="pack://application:,,,/Assets/logo.png" Width="32" Height="32"
+                   Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/>
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="First-time Setup" FontWeight="SemiBold"
-                           FontSize="13" Foreground="#E6EDF3"/>
+                           FontSize="13" Foreground="#F4F4F5"/>
                 <TextBlock Text="Downloading OCR language data" FontSize="11"
-                           Foreground="#8B949E"/>
+                           Foreground="#A1A1AA"/>
             </StackPanel>
         </StackPanel>
 
         <!-- Description -->
         <TextBlock x:Name="DescText"
                    Text="eng.traineddata is required for text recognition and is downloaded once (~94 MB). This will not happen again after the first launch."
-                   TextWrapping="Wrap" FontSize="12" Foreground="#8B949E"
+                   TextWrapping="Wrap" FontSize="12" Foreground="#A1A1AA"
                    Margin="0,0,0,20" LineHeight="18"/>
 
         <!-- Progress bar -->
@@ -92,7 +81,7 @@
 
         <!-- Status text -->
         <TextBlock x:Name="StatusText" Text="Starting download…"
-                   FontSize="11" Foreground="#484F58" Margin="0,0,0,20"
+                   FontSize="11" Foreground="#71717A" Margin="0,0,0,20"
                    FontFamily="Consolas"/>
 
         <!-- Cancel button -->

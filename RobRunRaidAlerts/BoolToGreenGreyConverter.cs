@@ -6,8 +6,8 @@ namespace RobRunRaidAlerts;
 
 public sealed class BoolToGreenGreyConverter : IValueConverter
 {
-    private static readonly SolidColorBrush Green = new(Color.FromRgb(0,   229, 132));  // #00E584
-    private static readonly SolidColorBrush Grey  = new(Color.FromRgb(72,  79,  88));  // #484F58
+    private static readonly SolidColorBrush Green = new(Color.FromRgb(0x22, 0xC5, 0x5E));  // #22C55E
+    private static readonly SolidColorBrush Grey  = new(Color.FromRgb(0x52, 0x52, 0x5B));  // #52525B
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         => value is true ? Green : Grey;

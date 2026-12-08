@@ -130,6 +130,15 @@ re-entry, so its button is disabled until the method returns. Never `await` a wa
 inside a command that expects another click (e.g. confirm-by-second-click): use a sync
 command and a `DispatcherTimer`, as `DeleteCaptures` does.
 
+### Layout and colours (2026-12-08)
+Sidebar (232 px): logo, main nav (Detections, OCR Debug), and Setup guide + Settings at the
+bottom. Nav items are RadioButtons (`NavItem` style, `Tag` = icon geometry from the `Ico*`
+resources) handled by `Nav_Checked`; `PageTitle` in the top bar shows the page name.
+Pages are rounded cards (`Card` style) with a yellow icon tile (`IconTile`). Palette is
+listed at the top of MainWindow.xaml: near-black greys, yellow accent #FACC15, green
+#22C55E for success, red #EF4444 for Raid Alerts. The release `--selftest` builds the
+window and lays out every page (`MainWindow.SelfTestLayout`), so XAML errors fail CI.
+
 ### Title bar
 The native title bar is kept and darkened by `DarkTitleBar.Apply(window)` (DWM
 attributes; Win11 also gets exact colours). Call it in every window's

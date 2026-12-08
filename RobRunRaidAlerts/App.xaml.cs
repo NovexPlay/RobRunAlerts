@@ -27,6 +27,11 @@ public partial class App : Application
             {
                 using var engine = TesseractOcrEngine.CreateEngine(
                     Path.Combine(AppContext.BaseDirectory, "tessdata"));
+                // Load both windows' XAML (styles, icons, templates) without showing them,
+                // so a XAML error fails the release build instead of the user's first launch.
+                var main = new MainWindow();
+                main.SelfTestLayout();
+                _ = new TessDataDownloadWindow();
                 Shutdown(0);
             }
             catch (Exception ex)

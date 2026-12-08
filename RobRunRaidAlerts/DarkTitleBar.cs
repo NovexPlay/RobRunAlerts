@@ -31,9 +31,9 @@ internal static class DarkTitleBar
             Set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, 1);
 
         // COLORREF is 0x00BBGGRR.
-        Set(hwnd, DWMWA_CAPTION_COLOR, Rgb(0x0D, 0x11, 0x17)); // #0D1117 window background
-        Set(hwnd, DWMWA_TEXT_COLOR,    Rgb(0xE6, 0xED, 0xF3)); // #E6EDF3 text
-        Set(hwnd, DWMWA_BORDER_COLOR,  Rgb(0x21, 0x26, 0x2D)); // #21262D borders
+        Set(hwnd, DWMWA_CAPTION_COLOR, Rgb(0x10, 0x10, 0x13)); // #101013 sidebar background
+        Set(hwnd, DWMWA_TEXT_COLOR,    Rgb(0xF4, 0xF4, 0xF5)); // #F4F4F5 text
+        Set(hwnd, DWMWA_BORDER_COLOR,  Rgb(0x1F, 0x1F, 0x24)); // #1F1F24 borders
     }
 
     private static int Rgb(byte r, byte g, byte b) => r | (g << 8) | (b << 16);
