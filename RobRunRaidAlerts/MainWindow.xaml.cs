@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         {
             _settings = vm.Settings;
             PopulateSettingsFields();
+            ApplySidebarWidth(vm.IsSidebarExpanded);
         }
 
         NavDetections.IsChecked = true;
@@ -70,6 +71,21 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(BotTokenBox.Password) && LoadBtn.IsEnabled)
                 LoadServers_Click(this, new RoutedEventArgs());
         }
+    }
+
+    // ── Sidebar collapse / expand ────────────────────────────────────────────
+
+    private void SidebarToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        vm.IsSidebarExpanded = !vm.IsSidebarExpanded;
+        ApplySidebarWidth(vm.IsSidebarExpanded);
+    }
+
+    private void ApplySidebarWidth(bool expanded)
+    {
+        SidebarColumn.Width   = new GridLength(expanded ? 232 : 68);
+        SidebarToggle.ToolTip = expanded ? "Collapse sidebar" : "Expand sidebar";
     }
 
     // ── Settings pane ────────────────────────────────────────────────────────

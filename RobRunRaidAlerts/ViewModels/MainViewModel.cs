@@ -77,7 +77,12 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _ocrDebugLog = string.Empty;
 
     public string CaptureStatusLabel => IsGameFound  ? "Game detected"  : "Game not found";
-    public string DiscordStatusLabel  => IsConfigured ? "Discord ready"  : "Not configured";
+    // "Configured" = token and channel are set. It doesn't prove a message gets through:
+    // that's what Test Discord (Settings) is for.
+    public string DiscordStatusLabel  => IsConfigured ? "Configured"     : "Not configured";
+    public string DiscordHintText     => IsConfigured
+        ? "Raid alarms go to your Raid Alerts channel."
+        : "Add your bot and channel in Settings.";
     public string MonitoringHintText  => IsGameFound
         ? "Waiting for an alert in the game chat…"
         : "Start ROB RUN to begin monitoring.";
@@ -88,7 +93,24 @@ public sealed partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(MonitoringHintText));
     }
 
-    partial void OnIsConfiguredChanged(bool value) => OnPropertyChanged(nameof(DiscordStatusLabel));
+    partial void OnIsConfiguredChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DiscordStatusLabel));
+        OnPropertyChanged(nameof(DiscordHintText));
+    }
+
+    /// <summary>Sidebar shows labels (expanded) or icons only. Saved in settings.</summary>
+    public bool IsSidebarExpanded
+    {
+        get => !_settings.SidebarCollapsed;
+        set
+        {
+            if (IsSidebarExpanded == value) return;
+            _settings.SidebarCollapsed = !value;
+            _settings.Save();
+            OnPropertyChanged();
+        }
+    }
 
     public ObservableCollection<DetectionRecord> RecentDetections { get; } = [];
     public bool HasNoDetections => RecentDetections.Count == 0;

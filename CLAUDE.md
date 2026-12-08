@@ -134,6 +134,10 @@ command and a `DispatcherTimer`, as `DeleteCaptures` does.
 Sidebar (232 px): logo, main nav (Detections, OCR Debug), and Setup guide + Settings at the
 bottom. Nav items are RadioButtons (`NavItem` style, `Tag` = icon geometry from the `Ico*`
 resources) handled by `Nav_Checked`; `PageTitle` in the top bar shows the page name.
+The panel button next to the logo collapses the sidebar to icons only (68 px;
+`MainViewModel.IsSidebarExpanded`, saved as `AppSettings.SidebarCollapsed`).
+Detections has a compact Game chat / Discord status strip, no buttons. The Discord pill
+says "Configured", not "ready": it only means a token and channel are set (user, 2026-12-08).
 Pages are rounded cards (`Card` style) with a yellow icon tile (`IconTile`). Palette is
 listed at the top of MainWindow.xaml: near-black greys, yellow accent #FACC15, green
 #22C55E for success, red #EF4444 for Raid Alerts. The release `--selftest` builds the

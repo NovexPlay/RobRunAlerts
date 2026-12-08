@@ -51,6 +51,9 @@ public sealed class AppSettings
     public string LocationChannelId   { get; set; } = string.Empty;
     public bool   LocationEnabled     { get; set; } = false;
 
+    // ── Window ───────────────────────────────────────────────────────────────
+    public bool  SidebarCollapsed     { get; set; } = false;
+
     // ── Capture ──────────────────────────────────────────────────────────────
     public int   PollIntervalMs       { get; set; } = 5000;
     // OCR Debug switch ("Debug" in the UI): while on, the OCR Debug log is recorded and each

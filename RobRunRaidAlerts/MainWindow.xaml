@@ -37,6 +37,7 @@
         <Geometry x:Key="IcoKey">M15.5 7.5 L19 4 M21 2 L11.4 11.6 M21 2 L19 4 L22 7 L18.5 10.5 L15.5 7.5 M11.4 11.6 A5.5 5.5 0 1 1 3.6 19.4 A5.5 5.5 0 0 1 11.4 11.6 Z</Geometry>
         <Geometry x:Key="IcoHash">M4 9 H20 M4 15 H20 M10 3 L8 21 M16 3 L14 21</Geometry>
         <Geometry x:Key="IcoTimer">M10 2 H14 M12 14 L15 11 M12 22 A8 8 0 1 1 12 6 A8 8 0 0 1 12 22 Z</Geometry>
+        <Geometry x:Key="IcoPanel">M5 3 H19 A2 2 0 0 1 21 5 V19 A2 2 0 0 1 19 21 H5 A2 2 0 0 1 3 19 V5 A2 2 0 0 1 5 3 Z M9 3 V21</Geometry>
         <Geometry x:Key="IcoInfo">M12 22 A10 10 0 1 1 12 2 A10 10 0 0 1 12 22 Z M12 16 V12 M12 8 H12.01</Geometry>
 
         <!-- Icon drawn in a yellow-tinted rounded tile (cards, empty states). Tag = geometry. -->
@@ -81,7 +82,10 @@
                                       Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center"
                                       Stroke="{TemplateBinding Foreground}" StrokeThickness="1.7"
                                       StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                                <ContentPresenter Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                <ContentPresenter Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                  Visibility="{Binding DataContext.IsSidebarExpanded,
+                                                               RelativeSource={RelativeSource AncestorType=Window},
+                                                               Converter={StaticResource BoolVis}}"/>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -558,7 +562,7 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="232"/>
+            <ColumnDefinition x:Name="SidebarColumn" Width="232"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -571,33 +575,60 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Logo -->
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="20,20,16,22">
-                    <Image Source="pack://application:,,,/Assets/logo.png"
-                           Width="34" Height="34" Margin="0,0,11,0"
-                           RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Rob Run" FontWeight="Bold" FontSize="17"
-                                   Foreground="#F4F4F5"/>
-                        <TextBlock Text="RAID ALERTS" FontSize="9.5" FontWeight="SemiBold"
-                                   Foreground="#71717A" Margin="1,0,0,0"/>
+                <!-- Logo + collapse/expand button (collapsed: icons only) -->
+                <Grid Grid.Row="0" Margin="10,18,10,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="LogoPanel" Orientation="Horizontal" Margin="10,0,0,0"
+                                Visibility="{Binding IsSidebarExpanded, Converter={StaticResource BoolVis}}">
+                        <Image Source="pack://application:,,,/Assets/logo.png"
+                               Width="34" Height="34" Margin="0,0,11,0"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Rob Run" FontWeight="Bold" FontSize="17"
+                                       Foreground="#F4F4F5"/>
+                            <TextBlock Text="RAID ALERTS" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="#71717A" Margin="1,0,0,0"/>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
+                    <Button x:Name="SidebarToggle" Grid.Column="1" Click="SidebarToggle_Click"
+                            ToolTip="Collapse sidebar" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                            Width="48" Height="36" HorizontalAlignment="Center">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Root" CornerRadius="8" Background="Transparent">
+                                    <Path x:Name="Icon" Data="{StaticResource IcoPanel}"
+                                          Width="18" Height="18" Stretch="Uniform"
+                                          Stroke="#A1A1AA" StrokeThickness="1.7"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Root" Property="Background" Value="#18181C"/>
+                                        <Setter TargetName="Icon" Property="Stroke"     Value="#F4F4F5"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </Grid>
 
                 <!-- Main nav -->
                 <StackPanel Grid.Row="1" Margin="10,0">
-                    <RadioButton x:Name="NavDetections" Content="Detections" Tag="{StaticResource IcoBell}"
+                    <RadioButton x:Name="NavDetections" Content="Detections" ToolTip="Detections" Tag="{StaticResource IcoBell}"
                                  Style="{StaticResource NavItem}" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavOcr" Content="OCR Debug" Tag="{StaticResource IcoScan}"
+                    <RadioButton x:Name="NavOcr" Content="OCR Debug" ToolTip="OCR Debug" Tag="{StaticResource IcoScan}"
                                  Style="{StaticResource NavItem}" Checked="Nav_Checked"/>
                 </StackPanel>
 
                 <!-- Bottom nav: setup and settings -->
                 <Border Grid.Row="2" BorderBrush="#1F1F24" BorderThickness="0,1,0,0" Padding="10,10,10,8">
                     <StackPanel>
-                        <RadioButton x:Name="NavSetup" Content="Setup guide" Tag="{StaticResource IcoBook}"
+                        <RadioButton x:Name="NavSetup" Content="Setup guide" ToolTip="Setup guide" Tag="{StaticResource IcoBook}"
                                      Style="{StaticResource NavItem}" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavSettings" Content="Settings" Tag="{StaticResource IcoSliders}"
+                        <RadioButton x:Name="NavSettings" Content="Settings" ToolTip="Settings" Tag="{StaticResource IcoSliders}"
                                      Style="{StaticResource NavItem}" Checked="Nav_Checked"/>
                     </StackPanel>
                 </Border>
@@ -626,70 +657,52 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- Status cards -->
-                <Grid Grid.Row="0" Margin="0,0,0,20">
+                <!-- Status strip: game + Discord, compact -->
+                <Grid Grid.Row="0" Margin="0,0,0,18">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="12"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Game chat -->
-                    <Border Grid.Column="0" Style="{StaticResource Card}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="12,10">
+                        <DockPanel>
                             <ContentControl Style="{StaticResource IconTile}" Tag="{StaticResource IcoMonitor}"
-                                            VerticalAlignment="Top" Margin="0,0,14,0"/>
-                            <StackPanel Grid.Column="1">
-                                <DockPanel Margin="0,0,0,4">
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Pill}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Ellipse Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center"
-                                                     Fill="{Binding IsGameFound, Converter={StaticResource BoolToGreenGrey}}"/>
-                                            <TextBlock Text="{Binding CaptureStatusLabel}" FontSize="11.5"
-                                                       Foreground="#A1A1AA" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <TextBlock Text="Game chat" Style="{StaticResource CardTitle}"
-                                               VerticalAlignment="Center"/>
-                                </DockPanel>
-                                <TextBlock Text="{Binding MonitoringHintText}" Style="{StaticResource CardText}"/>
+                                            Width="32" Height="32" Margin="0,0,12,0"/>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Margin="10,0,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center"
+                                             Fill="{Binding IsGameFound, Converter={StaticResource BoolToGreenGrey}}"/>
+                                    <TextBlock Text="{Binding CaptureStatusLabel}" FontSize="11.5"
+                                               Foreground="#A1A1AA" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Game chat" FontSize="13" FontWeight="SemiBold" Foreground="#F4F4F5"/>
+                                <TextBlock Text="{Binding MonitoringHintText}" FontSize="11.5" Foreground="#71717A"
+                                           TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
-                        </Grid>
+                        </DockPanel>
                     </Border>
 
-                    <!-- Discord -->
-                    <Border Grid.Column="2" Style="{StaticResource Card}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12,10">
+                        <DockPanel>
                             <ContentControl Style="{StaticResource IconTile}" Tag="{StaticResource IcoSend}"
-                                            VerticalAlignment="Top" Margin="0,0,14,0"/>
-                            <StackPanel Grid.Column="1">
-                                <DockPanel Margin="0,0,0,4">
-                                    <Border DockPanel.Dock="Right" Style="{StaticResource Pill}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Ellipse Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center"
-                                                     Fill="{Binding IsConfigured, Converter={StaticResource BoolToGreenGrey}}"/>
-                                            <TextBlock Text="{Binding DiscordStatusLabel}" FontSize="11.5"
-                                                       Foreground="#A1A1AA" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <TextBlock Text="Discord" Style="{StaticResource CardTitle}"
-                                               VerticalAlignment="Center"/>
-                                </DockPanel>
-                                <TextBlock Text="Raid alarms are posted to your Raid Alerts channel."
-                                           Style="{StaticResource CardText}" Margin="0,0,0,12"/>
-                                <Button Content="Test Discord" Style="{StaticResource PrimaryBtn}"
-                                        HorizontalAlignment="Left" Padding="18,8"
-                                        Command="{Binding TestDiscordCommand}"/>
+                                            Width="32" Height="32" Margin="0,0,12,0"/>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Margin="10,0,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center"
+                                             Fill="{Binding IsConfigured, Converter={StaticResource BoolToGreenGrey}}"/>
+                                    <TextBlock Text="{Binding DiscordStatusLabel}" FontSize="11.5"
+                                               Foreground="#A1A1AA" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Discord" FontSize="13" FontWeight="SemiBold" Foreground="#F4F4F5"/>
+                                <TextBlock Text="{Binding DiscordHintText}" FontSize="11.5" Foreground="#71717A"
+                                           TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
-                        </Grid>
+                        </DockPanel>
                     </Border>
                 </Grid>
 
