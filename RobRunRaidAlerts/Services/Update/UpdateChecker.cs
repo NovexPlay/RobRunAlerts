@@ -16,7 +16,7 @@ public sealed record UpdateInfo(Version Version, string Tag, string Url);
 public static class UpdateChecker
 {
     private const string LatestReleaseApi =
-        "https://api.github.com/repos/NovexPlay/RobRunRaidAlerts/releases/latest";
+        "https://api.github.com/repos/NovexPlay/RobRunAlerts/releases/latest";
 
     /// <summary>The running version, e.g. 0.1.0 (from &lt;Version&gt; in the .csproj or the release tag).</summary>
     public static Version Current { get; } =

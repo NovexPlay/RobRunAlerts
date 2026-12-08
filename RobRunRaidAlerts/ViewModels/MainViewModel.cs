@@ -48,7 +48,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     [ObservableProperty] private bool   _isUpdateAvailable;
     [ObservableProperty] private string _updateText = string.Empty;
-    [ObservableProperty] private string _updateUrl  = "https://github.com/NovexPlay/RobRunRaidAlerts/releases";
+    [ObservableProperty] private string _updateUrl  = "https://github.com/NovexPlay/RobRunAlerts/releases";
 
     /// <summary>Checks GitHub Releases at startup, then once a day while the app runs.</summary>
     private async Task CheckForUpdatesLoopAsync()

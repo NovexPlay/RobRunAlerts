@@ -7,7 +7,7 @@ Solution: `RobRunRaidAlerts.sln`. Formerly "ROB RUN Alert Relay", "Alarm Relay",
 "Rob Run Alerts" (renamed 2026-12-07); `AppSettings.DataDir` moves an old
 `%LOCALAPPDATA%\RobRunAlerts`, `RobRunAlarmRelay` or `RobRunAlertRelay` folder to
 `RobRunRaidAlerts` on first launch.
-GitHub: https://github.com/NovexPlay/RobRunRaidAlerts
+GitHub: https://github.com/NovexPlay/RobRunAlerts
 Version: `<Version>` in the .csproj (0.1.0); release builds take it from the `v*` tag.
 `UpdateChecker` reads GitHub `releases/latest` at startup and daily, and shows
 "Update available" in the status bar (notify only, no auto-install).
