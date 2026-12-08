@@ -33,7 +33,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
         var tessDataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
         try
         {
-            _engine = new TesseractEngine(tessDataPath, "eng");
+            _engine = CreateEngine(tessDataPath);
         }
         catch (Exception ex)
         {
@@ -338,6 +338,16 @@ public sealed partial class TesseractOcrEngine : IOcrEngine, IDisposable
     /// shown in OCR Debug. Skipped when the text equals the last saved capture, so a
     /// line sitting on screen isn't saved every poll.
     /// </summary>
+    /// <summary>
+    /// Creates the Tesseract engine. The release exe is a single file, so the library can't
+    /// find its native DLLs from its own location: point it at x64\ beside the exe.
+    /// </summary>
+    public static TesseractEngine CreateEngine(string tessDataPath)
+    {
+        TesseractEnviornment.CustomSearchPath = AppContext.BaseDirectory;
+        return new TesseractEngine(tessDataPath, "eng");
+    }
+
     /// <summary>Deletes all saved capture files ("Delete captures" in OCR Debug).</summary>
     public static (int Deleted, int Failed) DeleteCaptures()
     {

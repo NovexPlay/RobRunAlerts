@@ -20,6 +20,23 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Release build check (release.yml): can the OCR engine load? Exit code 0 = yes.
+        if (e.Args.Contains("--selftest"))
+        {
+            try
+            {
+                using var engine = TesseractOcrEngine.CreateEngine(
+                    Path.Combine(AppContext.BaseDirectory, "tessdata"));
+                Shutdown(0);
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "selftest-error.txt"), ex.ToString());
+                Shutdown(1);
+            }
+            return;
+        }
+
         // On first launch, eng.traineddata won't exist — download it before starting OCR.
         var tessDataFile = Path.Combine(AppContext.BaseDirectory, "tessdata", "eng.traineddata");
         if (!File.Exists(tessDataFile))

@@ -5,9 +5,10 @@
 # Test build: Actions tab → "Build and release" → Run workflow (uploads a zip as a
 #             workflow artifact, no release).
 #
-# The app is published as a folder (zipped), not a single exe: the Tesseract package
-# loads its native DLLs from an x64\ folder next to the program, which single-file
-# publishing breaks. eng.traineddata is not included; the app downloads it on first launch.
+# The zip holds one folder: RobRunRaidAlerts.exe (single file with the .NET runtime and
+# WPF), x64\ (Tesseract's native DLLs, which must stay beside the exe) and an empty
+# tessdata\. eng.traineddata isn't shipped; the app downloads it on first launch.
+# Before zipping, the exe is run with --selftest to prove the OCR engine loads.
 
 name: Build and release
 
@@ -42,8 +43,22 @@ jobs:
         run: >
           dotnet publish RobRunRaidAlerts/RobRunRaidAlerts.csproj
           -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
           -p:Version=${{ steps.ver.outputs.version }}
           -o publish/RobRunRaidAlerts
+
+      - name: Self-test (OCR engine loads from the single-file exe)
+        shell: pwsh
+        run: |
+          $dir = "publish/RobRunRaidAlerts"
+          Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata" -OutFile "$dir/tessdata/eng.traineddata"
+          $p = Start-Process "$dir/RobRunRaidAlerts.exe" -ArgumentList '--selftest' -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            Get-Content "$dir/selftest-error.txt" -ErrorAction SilentlyContinue
+            throw "Self-test failed (exit code $($p.ExitCode))"
+          }
+          Remove-Item "$dir/tessdata/eng.traineddata"
+          Get-ChildItem -Recurse $dir | Select-Object FullName, Length | Format-Table -AutoSize
 
       - name: Zip
         shell: pwsh

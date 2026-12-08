@@ -17,7 +17,28 @@
     <RootNamespace>RobRunRaidAlerts</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <!-- English only: don't ship WPF's translated resource folders (cs, de, fr, ...). -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <!-- Release publish (see .github/workflows/release.yml): one exe holding the .NET runtime
+       and WPF, plus x64\ (Tesseract's native DLLs) and tessdata\ next to it. -->
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- Tesseract loads leptonica/tesseract50.dll from an x64\ folder beside the exe
+       (TesseractEnviornment.CustomSearchPath), so keep them out of the bundle. -->
+  <Target Name="KeepTesseractNativesBesideExe" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)"
+                             Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').StartsWith('x64'))"
+                             ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
