@@ -14,16 +14,28 @@ public sealed class WindowsCaptureService : ICaptureService
     public bool IsGameWindowFound => FindGameWindow() != IntPtr.Zero;
     public string? DetectedProfile => IsGameWindowFound ? GameWindowTitle : null;
 
+    // GDI memory DCs and bitmaps are kept between captures and only rebuilt when the
+    // window or crop size changes: the full-window bitmap is ~33 MB at 4K, and creating
+    // it every few seconds was wasted work. _lock keeps Dispose from freeing them mid-capture.
+    private readonly object _lock = new();
+    private IntPtr _memDC, _winBitmap, _winOld;
+    private IntPtr _cropDC, _cropBitmap, _cropOld;
+    private int _winW, _winH, _cropW, _cropH;
+    private bool _disposed;
+
     public Task<CapturedFrame?> CaptureAsync(CancellationToken ct = default)
     {
         var hwnd = FindGameWindow();
         if (hwnd == IntPtr.Zero) return Task.FromResult<CapturedFrame?>(null);
 
-        var frame = CaptureWindow(hwnd, _settings);
-        return Task.FromResult(frame);
+        lock (_lock)
+        {
+            if (_disposed) return Task.FromResult<CapturedFrame?>(null);
+            return Task.FromResult(CaptureWindow(hwnd, _settings));
+        }
     }
 
-    private static CapturedFrame? CaptureWindow(IntPtr hwnd, AppSettings s)
+    private CapturedFrame? CaptureWindow(IntPtr hwnd, AppSettings s)
     {
         GetWindowRect(hwnd, out RECT rect);
         int winW = rect.Right  - rect.Left;
@@ -48,49 +60,76 @@ public sealed class WindowsCaptureService : ICaptureService
         cropW = Math.Max(1, Math.Min(cropW, winW - cropX));
         cropH = Math.Max(1, Math.Min(cropH, winH - cropY));
 
-        // GDI handles are released in finally: a capture that throws part-way must not
-        // leak them (a process is limited to ~10,000 and capture fails once they run out).
-        IntPtr screenDC = IntPtr.Zero, memDC = IntPtr.Zero, hBitmap = IntPtr.Zero, old = IntPtr.Zero;
-        IntPtr cropDC = IntPtr.Zero, cropBitmap = IntPtr.Zero, oldCrop = IntPtr.Zero;
+        if (!EnsureBuffers(winW, winH, cropW, cropH)) return null;
+
+        PrintWindow(hwnd, _memDC, 0x2); // PW_RENDERFULLCONTENT
+        BitBlt(_cropDC, 0, 0, cropW, cropH, _memDC, cropX, cropY, 0x00CC0020); // SRCCOPY
+
+        var info = new BITMAPINFO();
+        info.bmiHeader.biSize        = Marshal.SizeOf<BITMAPINFOHEADER>();
+        info.bmiHeader.biWidth       = cropW;
+        info.bmiHeader.biHeight      = -cropH; // top-down
+        info.bmiHeader.biPlanes      = 1;
+        info.bmiHeader.biBitCount    = 32;
+        info.bmiHeader.biCompression = 0;
+
+        // A new array each capture: the frame is handed on to OCR and saved captures.
+        var pixels = new byte[cropW * cropH * 4];
+        GetDIBits(_cropDC, _cropBitmap, 0, (uint)cropH, pixels, ref info, 0);
+
+        return new CapturedFrame(pixels, cropW, cropH);
+    }
+
+    /// <summary>(Re)creates the cached DCs/bitmaps when a size changes. False if GDI fails.</summary>
+    private bool EnsureBuffers(int winW, int winH, int cropW, int cropH)
+    {
+        if (_memDC != IntPtr.Zero && winW == _winW && winH == _winH &&
+            _cropDC != IntPtr.Zero && cropW == _cropW && cropH == _cropH)
+            return true;
+
+        FreeBuffers();
+        IntPtr screenDC = GetDC(IntPtr.Zero);
         try
         {
-            screenDC = GetDC(IntPtr.Zero);
-            memDC    = CreateCompatibleDC(screenDC);
-            hBitmap  = CreateCompatibleBitmap(screenDC, winW, winH);
-            old      = SelectObject(memDC, hBitmap);
-
-            PrintWindow(hwnd, memDC, 0x2); // PW_RENDERFULLCONTENT
-
-            // Second DC/bitmap just for the cropped region
-            cropDC     = CreateCompatibleDC(screenDC);
-            cropBitmap = CreateCompatibleBitmap(screenDC, cropW, cropH);
-            oldCrop    = SelectObject(cropDC, cropBitmap);
-            BitBlt(cropDC, 0, 0, cropW, cropH, memDC, cropX, cropY, 0x00CC0020); // SRCCOPY
-
-            var info = new BITMAPINFO();
-            info.bmiHeader.biSize        = Marshal.SizeOf<BITMAPINFOHEADER>();
-            info.bmiHeader.biWidth       = cropW;
-            info.bmiHeader.biHeight      = -cropH; // top-down
-            info.bmiHeader.biPlanes      = 1;
-            info.bmiHeader.biBitCount    = 32;
-            info.bmiHeader.biCompression = 0;
-
-            var pixels = new byte[cropW * cropH * 4];
-            GetDIBits(cropDC, cropBitmap, 0, (uint)cropH, pixels, ref info, 0);
-
-            return new CapturedFrame(pixels, cropW, cropH);
+            _memDC     = CreateCompatibleDC(screenDC);
+            _winBitmap = CreateCompatibleBitmap(screenDC, winW, winH);
+            _cropDC     = CreateCompatibleDC(screenDC);
+            _cropBitmap = CreateCompatibleBitmap(screenDC, cropW, cropH);
+            if (_memDC == IntPtr.Zero || _winBitmap == IntPtr.Zero ||
+                _cropDC == IntPtr.Zero || _cropBitmap == IntPtr.Zero)
+            {
+                FreeBuffers();
+                return false;
+            }
+            _winOld  = SelectObject(_memDC, _winBitmap);
+            _cropOld = SelectObject(_cropDC, _cropBitmap);
+            (_winW, _winH, _cropW, _cropH) = (winW, winH, cropW, cropH);
+            return true;
         }
         finally
         {
-            if (cropDC != IntPtr.Zero)     { if (oldCrop != IntPtr.Zero) SelectObject(cropDC, oldCrop); DeleteDC(cropDC); }
-            if (cropBitmap != IntPtr.Zero) DeleteObject(cropBitmap);
-            if (memDC != IntPtr.Zero)      { if (old != IntPtr.Zero) SelectObject(memDC, old); DeleteDC(memDC); }
-            if (hBitmap != IntPtr.Zero)    DeleteObject(hBitmap);
-            if (screenDC != IntPtr.Zero)   ReleaseDC(IntPtr.Zero, screenDC);
+            ReleaseDC(IntPtr.Zero, screenDC);
         }
     }
 
-    public void Dispose() { }
+    private void FreeBuffers()
+    {
+        if (_cropDC != IntPtr.Zero)     { if (_cropOld != IntPtr.Zero) SelectObject(_cropDC, _cropOld); DeleteDC(_cropDC); }
+        if (_cropBitmap != IntPtr.Zero) DeleteObject(_cropBitmap);
+        if (_memDC != IntPtr.Zero)      { if (_winOld != IntPtr.Zero) SelectObject(_memDC, _winOld); DeleteDC(_memDC); }
+        if (_winBitmap != IntPtr.Zero)  DeleteObject(_winBitmap);
+        _cropDC = _cropBitmap = _cropOld = _memDC = _winBitmap = _winOld = IntPtr.Zero;
+        _winW = _winH = _cropW = _cropH = 0;
+    }
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            _disposed = true;
+            FreeBuffers();
+        }
+    }
 
     // ── P/Invoke ─────────────────────────────────────────────────────────────
 

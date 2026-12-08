@@ -8,7 +8,7 @@ Solution: `RobRunRaidAlerts.sln`. Formerly "ROB RUN Alert Relay", "Alarm Relay",
 `%LOCALAPPDATA%\RobRunAlerts`, `RobRunAlarmRelay` or `RobRunAlertRelay` folder to
 `RobRunRaidAlerts` on first launch.
 GitHub: https://github.com/NovexPlay/RobRunAlerts
-Version: `<Version>` in the .csproj (0.1.0); release builds take it from the `v*` tag.
+Version: `<Version>` in the .csproj (1.0.0-beta.1); release builds take it from the `v*` tag.
 `UpdateChecker` reads GitHub `releases/latest` at startup and daily, and shows
 "Update available" in the status bar (notify only, no auto-install).
 Donate link ("☕ Buy us a coffee", status bar) → https://ko-fi.com/novexplay (`MainViewModel.DonateUrlValue`; hidden if empty). Only place in the app, by the user's choice: no popups, no Discord-message footer.
@@ -207,6 +207,9 @@ quoted line) was confirmed by the user on 2026-12-08: keep it as is.
   (ink rows → text); a line whose ink is pixel-identical reuses that read instead of
   being OCR'd again (same input, same output). Keep this when changing preprocessing.
 - The process runs at BelowNormal priority (`App.OnStartup`) so the game always wins.
+- `WindowsCaptureService` keeps its GDI DCs/bitmaps between captures (rebuilt only on a
+  size change; locked against Dispose). The pixel array is new each capture because the
+  frame is handed on to OCR and saved captures.
 - `GameWindowFound` is raised only when the value changes.
 - The tessdata_best model is most of the memory (~100 MB+). tessdata_fast would use less
   but reads worse; don't switch without testing against `tests/fixtures/real/`.

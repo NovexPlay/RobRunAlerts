@@ -181,5 +181,6 @@ public sealed class ChatMonitor : IDisposable
     {
         _cts?.Cancel();
         _cts?.Dispose();
+        _capture.Dispose();   // frees the cached GDI bitmaps (safe mid-capture: it locks)
     }
 }
