@@ -170,6 +170,8 @@ with a word starting "raid" → Alert**. Nothing else is sent (conflict messages
 not defined yet). Only lines that pass the chat-format gate (`HH:MM …` or `… Chat`)
 are classified, so red scenery/noise isn't sent. Change rules only on the user's
 instruction — never infer them from OCR Debug output.
+The Discord message format (`MessageFormatter`, header "🚨 **ROB RUN — ALERT**" + time +
+quoted line) was confirmed by the user on 2026-12-08: keep it as is.
 
 ---
 
