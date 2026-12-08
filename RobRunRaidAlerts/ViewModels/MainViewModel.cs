@@ -163,7 +163,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// OCR Debug switch — records the log and saves captures while on, in the background
-    /// too, until the app closes. Always off at startup; read by the OCR engine each pass.
+    /// too. Off on first launch, then remembered (saved immediately); read by the OCR engine each pass.
     /// </summary>
     public bool DebugEnabled
     {
@@ -172,6 +172,7 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             if (_settings.SaveOcrCaptures == value) return;
             _settings.SaveOcrCaptures = value;
+            _settings.Save();
             OnPropertyChanged();
             OnPropertyChanged(nameof(DebugOffHintVisible));
             StatusText = value ? "Debug on — recording what the app reads." : "Debug off.";

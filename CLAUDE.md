@@ -50,7 +50,7 @@ ink only in the timestamp column left of each line. Each line is OCR'd separatel
 and run the same steps with the `tesseract` CLI before changing thresholds.
 
 To see what Tesseract actually receives: the **Debug** switch in the OCR Debug panel
-(`AppSettings.SaveOcrCaptures`, `[JsonIgnore]`: off at every start) records the OCR Debug log and
+(`AppSettings.SaveOcrCaptures`: off on first launch, then remembered — user, 2026-12-08) records the OCR Debug log and
 writes captures — in the background, whether or not the tab is open. While off, nothing
 is logged. "Clear log" empties the window; "Delete captures" (second click within 4 s
 confirms) deletes the capture files. Captures go to

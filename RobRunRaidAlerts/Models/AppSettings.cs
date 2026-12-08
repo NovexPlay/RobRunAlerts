@@ -1,6 +1,5 @@
 using System.IO;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace RobRunRaidAlerts.Models;
 
@@ -56,9 +55,8 @@ public sealed class AppSettings
     public int   PollIntervalMs       { get; set; } = 5000;
     // OCR Debug switch ("Debug" in the UI): while on, the OCR Debug log is recorded and each
     // capture the OCR analyses is saved (when its text changes) — in the background too,
-    // whether or not the tab is open. Not saved: Debug is off every time the app starts,
-    // so it can't be left recording by accident (any old saved value is ignored).
-    [JsonIgnore]
+    // whether or not the tab is open. Off on first launch; once switched, the setting is
+    // remembered across restarts. Name kept so existing settings files still load.
     public bool  SaveOcrCaptures      { get; set; } = false;
 
     // Chat region as fractions of the game window — calibrated from 4K captures.
