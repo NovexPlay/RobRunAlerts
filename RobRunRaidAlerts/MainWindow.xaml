@@ -657,7 +657,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- Status strip: game + Discord, compact -->
+                <!-- Status strip: Chat Capture + Discord Alerts, title and status pill only -->
                 <Grid Grid.Row="0" Margin="0,0,0,18">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -677,11 +677,8 @@
                                                Foreground="#A1A1AA" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Game chat" FontSize="13" FontWeight="SemiBold" Foreground="#F4F4F5"/>
-                                <TextBlock Text="{Binding MonitoringHintText}" FontSize="11.5" Foreground="#71717A"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
+                            <TextBlock Text="Chat Capture" FontSize="13" FontWeight="SemiBold" Foreground="#F4F4F5"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </DockPanel>
                     </Border>
 
@@ -697,11 +694,8 @@
                                                Foreground="#A1A1AA" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Discord" FontSize="13" FontWeight="SemiBold" Foreground="#F4F4F5"/>
-                                <TextBlock Text="{Binding DiscordHintText}" FontSize="11.5" Foreground="#71717A"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
+                            <TextBlock Text="Discord Alerts" FontSize="13" FontWeight="SemiBold" Foreground="#F4F4F5"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </DockPanel>
                     </Border>
                 </Grid>

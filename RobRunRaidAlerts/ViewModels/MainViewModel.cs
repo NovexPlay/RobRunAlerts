@@ -80,9 +80,6 @@ public sealed partial class MainViewModel : ViewModelBase
     // "Configured" = token and channel are set. It doesn't prove a message gets through:
     // that's what Test Discord (Settings) is for.
     public string DiscordStatusLabel  => IsConfigured ? "Configured"     : "Not configured";
-    public string DiscordHintText     => IsConfigured
-        ? "Raid alarms go to your Raid Alerts channel."
-        : "Add your bot and channel in Settings.";
     public string MonitoringHintText  => IsGameFound
         ? "Waiting for an alert in the game chat…"
         : "Start ROB RUN to begin monitoring.";
@@ -96,7 +93,6 @@ public sealed partial class MainViewModel : ViewModelBase
     partial void OnIsConfiguredChanged(bool value)
     {
         OnPropertyChanged(nameof(DiscordStatusLabel));
-        OnPropertyChanged(nameof(DiscordHintText));
     }
 
     /// <summary>Sidebar shows labels (expanded) or icons only. Saved in settings.</summary>
