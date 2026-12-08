@@ -869,30 +869,43 @@
                                Foreground="#E6EDF3" VerticalAlignment="Center"/>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
                                 HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <TextBlock Text="Save captures" FontSize="11.5" Foreground="#8B949E"
+                        <TextBlock Text="Debug" FontSize="11.5" Foreground="#8B949E"
                                    VerticalAlignment="Center" Margin="0,0,8,0"
-                                   ToolTip="Save each image the OCR analyses (only when the text read changes), so misreads can be checked later."/>
+                                   ToolTip="While on, records what the app reads and saves the captures — even with this tab closed or the app in the tray. Turn it off when you're done."/>
                         <CheckBox Style="{StaticResource ToggleSwitch}"
-                                  IsChecked="{Binding SaveOcrCaptures, Mode=TwoWay}"
+                                  IsChecked="{Binding DebugEnabled, Mode=TwoWay}"
                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
                         <Button Content="Open folder"
                                 Command="{Binding OpenCapturesFolderCommand}"
                                 Style="{StaticResource GhostBtn}"
                                 Padding="12,5" FontSize="11.5" Margin="0,0,8,0"/>
-                        <Button Content="Clear"
+                        <Button Content="Clear log"
                                 Command="{Binding ClearOcrLogCommand}"
+                                ToolTip="Clear this window. Saved captures are kept."
+                                Style="{StaticResource GhostBtn}"
+                                Padding="12,5" FontSize="11.5" Margin="0,0,8,0"/>
+                        <Button Content="{Binding DeleteCapturesLabel}"
+                                Command="{Binding DeleteCapturesCommand}"
+                                ToolTip="Delete all saved capture files from the captures folder."
                                 Style="{StaticResource GhostBtn}"
                                 Padding="12,5" FontSize="11.5"/>
                     </StackPanel>
                 </DockPanel>
                 <Border Grid.Row="1" Background="#0D1117" BorderBrush="#21262D"
                         BorderThickness="1" CornerRadius="8">
-                    <TextBox Text="{Binding OcrDebugLog, Mode=OneWay}"
-                             IsReadOnly="True" TextWrapping="Wrap"
-                             VerticalScrollBarVisibility="Auto"
-                             FontFamily="Consolas" FontSize="11"
-                             Background="Transparent" BorderThickness="0"
-                             Foreground="#8B949E" Padding="12"/>
+                    <Grid>
+                        <TextBox Text="{Binding OcrDebugLog, Mode=OneWay}"
+                                 IsReadOnly="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas" FontSize="11"
+                                 Background="Transparent" BorderThickness="0"
+                                 Foreground="#8B949E" Padding="12"/>
+                        <TextBlock Text="Debug is off. Turn it on to record what the app reads and save the captures."
+                                   Visibility="{Binding DebugOffHintVisible, Converter={StaticResource BoolVis}}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   TextWrapping="Wrap" TextAlignment="Center" Margin="24"
+                                   FontSize="12" Foreground="#484F58" IsHitTestVisible="False"/>
+                    </Grid>
                 </Border>
             </Grid>
 

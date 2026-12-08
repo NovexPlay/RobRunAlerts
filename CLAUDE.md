@@ -49,9 +49,12 @@ ink only in the timestamp column left of each line. Each line is OCR'd separatel
 (PSM SingleLine). Reproduce offline: crop the in-game captures in `tests/fixtures/real/` to the capture region
 and run the same steps with the `tesseract` CLI before changing thresholds.
 
-To see what Tesseract actually receives: the **Save captures** toggle in the OCR Debug
-panel (`AppSettings.SaveOcrCaptures`, default off) writes to
-`%LOCALAPPDATA%\RobRunRaidAlerts\ocr-captures\`: `{yyyyMMdd-HHmmss-fff}-{colour}.png`
+To see what Tesseract actually receives: the **Debug** switch in the OCR Debug panel
+(`AppSettings.SaveOcrCaptures`, default off, persisted) records the OCR Debug log and
+writes captures — in the background, whether or not the tab is open. While off, nothing
+is logged. "Clear log" empties the window; "Delete captures" (second click within 4 s
+confirms) deletes the capture files. Captures go to
+`%LOCALAPPDATA%\RobRunRaidAlerts\ocr-captures\`: `{yyyyMMdd-HHmmss-fff}.png`
 (captured strip), `.ocr.png` (preprocessed image), `.txt` (result). Saved only when the
 text read changes; newest 1000 captures kept. The time in the file name matches the
 per-read timestamps in OCR Debug. Ask for these files before tuning thresholds — do

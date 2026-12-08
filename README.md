@@ -43,7 +43,8 @@ it starts and shows "Update available" in the bottom bar when there's one waitin
 [Open an issue](../../issues/new/choose) and pick a form:
 
 - **Missed or wrong alarm** if an alarm didn't reach Discord or came through wrong. Turn on
-  Save captures in the OCR Debug tab first, and attach those files. They show us exactly what
+  Debug in the OCR Debug tab first (it keeps running in the background), and attach the
+  saved captures. They show us exactly what
   the app saw, which makes it much quicker to fix.
 - **Feature request** for anything you'd like it to do.
 

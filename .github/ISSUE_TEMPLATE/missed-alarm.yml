@@ -9,7 +9,8 @@ body:
         Thanks for reporting this. The captures and your screen setup are what let us fix it,
         so please fill in as much as you can.
 
-        **Before you start:** in the app, open **OCR Debug** and turn on **Save captures**.
+        **Before you start:** in the app, open **OCR Debug** and turn **Debug** on. It keeps
+        recording while the app is in the tray.
         Wait for the alarm to show in chat again, then click **Open folder**.
   - type: dropdown
     id: what

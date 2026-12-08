@@ -143,8 +143,8 @@ public sealed class ChatMonitor : IDisposable
         EventType? eventType = MessageClassifier.Classify(text, line.IsRed);
 
         // Agreed text first, then each capture's raw read on its own line for comparison,
-        // tagged with its capture time (matches the file name when Save captures is on).
-        OcrTextSampled?.Invoke((eventType is null ? "" : $"[{eventType}] ") + text + reads);
+        // tagged with its capture time (matches the capture file name; Debug switch).
+        OcrTextSampled?.Invoke((eventType is null ? "" : $"[{TypeLabel(eventType.Value)}] ") + text + reads);
 
         if (eventType is null)
             return;
@@ -163,6 +163,8 @@ public sealed class ChatMonitor : IDisposable
     // "22:15 WEEDZ was arrested!" or "Looty Bay Chat".
     private static readonly Regex ChatLineFormat = new(
         @"^(\d{1,2}:\d{2}\s+\S.*|\S.*Chat)$", RegexOptions.Compiled);
+
+    private static string TypeLabel(EventType type) => type == EventType.Alert ? "Raid Alerts" : type.ToString();
 
     private static string ChannelLabel(string name, string fallback)
         => string.IsNullOrWhiteSpace(name) ? fallback : $"#{name}";

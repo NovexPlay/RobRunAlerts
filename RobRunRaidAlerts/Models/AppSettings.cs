@@ -53,7 +53,9 @@ public sealed class AppSettings
 
     // ── Capture ──────────────────────────────────────────────────────────────
     public int   PollIntervalMs       { get; set; } = 5000;
-    // OCR Debug toggle: save each capture the OCR analyses (when its text changes).
+    // OCR Debug switch ("Debug" in the UI): while on, the OCR Debug log is recorded and each
+    // capture the OCR analyses is saved (when its text changes) — in the background too,
+    // whether or not the tab is open. Name kept so existing settings files still load.
     public bool  SaveOcrCaptures      { get; set; } = false;
 
     // Chat region as fractions of the game window — calibrated from 4K captures.

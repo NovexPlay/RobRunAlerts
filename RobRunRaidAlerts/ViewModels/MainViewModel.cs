@@ -160,8 +160,11 @@ public sealed partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ClearOcrLog() => OcrDebugLog = string.Empty;
 
-    /// <summary>OCR Debug toggle — saved immediately, read by the OCR engine each pass.</summary>
-    public bool SaveOcrCaptures
+    /// <summary>
+    /// OCR Debug switch — records the log and saves captures while on, in the background
+    /// too. Saved immediately (survives a restart); read by the OCR engine each pass.
+    /// </summary>
+    public bool DebugEnabled
     {
         get => _settings.SaveOcrCaptures;
         set
@@ -170,7 +173,39 @@ public sealed partial class MainViewModel : ViewModelBase
             _settings.SaveOcrCaptures = value;
             _settings.Save();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(DebugOffHintVisible));
+            StatusText = value ? "Debug on — recording what the app reads." : "Debug off.";
         }
+    }
+
+    /// <summary>Shows "Debug is off…" in the empty log area.</summary>
+    public bool DebugOffHintVisible => !DebugEnabled && OcrDebugLog.Length == 0;
+    partial void OnOcrDebugLogChanged(string value) => OnPropertyChanged(nameof(DebugOffHintVisible));
+
+    // "Delete captures" needs a second click within 4 s — the files may be needed for a report.
+    [ObservableProperty] private string _deleteCapturesLabel = "Delete captures";
+    private bool _confirmingDelete;
+
+    [RelayCommand]
+    private async Task DeleteCapturesAsync()
+    {
+        if (!_confirmingDelete)
+        {
+            _confirmingDelete   = true;
+            DeleteCapturesLabel = "Click again to delete";
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            if (_confirmingDelete)
+            {
+                _confirmingDelete   = false;
+                DeleteCapturesLabel = "Delete captures";
+            }
+            return;
+        }
+
+        _confirmingDelete   = false;
+        DeleteCapturesLabel = "Delete captures";
+        var count  = TesseractOcrEngine.DeleteCaptures();
+        StatusText = count == 0 ? "No saved captures to delete." : $"Deleted {count} saved capture(s).";
     }
 
     [RelayCommand]
@@ -183,6 +218,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private void OnOcrTextSampled(string text)
         => Application.Current.Dispatcher.Invoke(() =>
         {
+            if (!DebugEnabled) return;
             OcrDebugLog = OcrDebugLog.Length == 0 ? text : text + "\n\n" + OcrDebugLog;
             if (OcrDebugLog.Length > 20_000)
                 OcrDebugLog = OcrDebugLog[..15_000];
