@@ -11,6 +11,9 @@ public sealed class DetectionRecord
 
     public string LocalTimeDisplay => LocalTime.ToString("HH:mm:ss");
 
+    /// <summary>Badge text in the Detections TYPE column.</summary>
+    public string EventTypeDisplay => EventType == EventType.Alert ? "Raid Alerts" : EventType.ToString();
+
     public static DetectionRecord FromEvent(AlarmEvent ev, string sentTo, bool success) => new()
     {
         LocalTime = ev.ObservedAtUtc.ToLocalTime(),

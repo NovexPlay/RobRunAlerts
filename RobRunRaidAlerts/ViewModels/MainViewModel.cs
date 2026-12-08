@@ -116,10 +116,9 @@ public sealed partial class MainViewModel : ViewModelBase
         var sent   = new List<string>();
         var failed = new List<string>();
 
-        await TrySend(_settings.AlertEnabled,    _settings.AlertChannelId,
-            "🔔 **Rob Run Raid Alerts — Test**\nAlert channel is working ✓",    "Alert",    sent, failed);
-        await TrySend(_settings.ConflictEnabled, _settings.ConflictChannelId,
-            "🔔 **Rob Run Raid Alerts — Test**\nConflict channel is working ✓", "Conflict", sent, failed);
+        await TrySend(_settings.AlertEnabled, _settings.AlertChannelId,
+            "🔔 **Rob Run Raid Alerts — Test**\nRaid Alerts channel is working ✓", "Raid Alerts", sent, failed);
+        // Conflict channel is hidden for now, so it isn't tested.
 
         StatusText = sent.Count > 0 && failed.Count == 0
             ? $"Test sent to: {string.Join(", ", sent)} ✓"

@@ -604,7 +604,7 @@
                                                 <Border x:Name="Badge" Padding="7,2" CornerRadius="4"
                                                         BorderThickness="1"
                                                         Background="#20FF5555" BorderBrush="#35FF5555">
-                                                    <TextBlock x:Name="BadgeText" Text="{Binding EventType}"
+                                                    <TextBlock x:Name="BadgeText" Text="{Binding EventTypeDisplay}"
                                                                FontSize="10.5" FontWeight="SemiBold"
                                                                Foreground="#FF7070"/>
                                                 </Border>
@@ -716,8 +716,8 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="10"/>
                                 <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="1"/>
-                                <RowDefinition Height="10"/>
+                                <RowDefinition Height="0"/>
+                                <RowDefinition Height="0"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
@@ -740,17 +740,16 @@
                                       HorizontalAlignment="Center" VerticalAlignment="Center"
                                       Checked="AutoSave_Toggle" Unchecked="AutoSave_Toggle"/>
 
-                            <!-- Divider -->
-                            <Border Grid.Row="3" Grid.ColumnSpan="3" Background="#21262D"/>
-
-                            <!-- Conflict row -->
-                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Conflict"
+                            <!-- Conflict row: hidden until conflict messages are defined
+                                 (code and settings kept; set Visibility back to show it) -->
+                            <Border Grid.Row="3" Grid.ColumnSpan="3" Background="#21262D" Visibility="Collapsed"/>
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Conflict" Visibility="Collapsed"
                                        FontSize="12.5" Foreground="#E6EDF3" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="ConflictChannelBox" Grid.Row="5" Grid.Column="1"
+                            <ComboBox x:Name="ConflictChannelBox" Grid.Row="5" Grid.Column="1" Visibility="Collapsed"
                                       Style="{StaticResource DarkCombo}"
                                       DisplayMemberPath="Name" IsEnabled="False"
                                       SelectionChanged="ChannelBox_SelectionChanged"/>
-                            <CheckBox x:Name="ConflictEnabledBox" Grid.Row="5" Grid.Column="2"
+                            <CheckBox x:Name="ConflictEnabledBox" Grid.Row="5" Grid.Column="2" Visibility="Collapsed"
                                       Style="{StaticResource ToggleSwitch}"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"
                                       Checked="AutoSave_Toggle" Unchecked="AutoSave_Toggle"/>
@@ -827,7 +826,7 @@
                             <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#00E584"
                                        Margin="0,0,0,8">Step 3 — Configure this app</TextBlock>
                             <TextBlock TextWrapping="Wrap" Foreground="#8B949E" FontSize="12" Margin="0,0,0,4">1. Go to <Run FontWeight="SemiBold" Foreground="#E6EDF3">Settings</Run> → paste your Discord bot token → click <Run FontWeight="SemiBold" Foreground="#E6EDF3">Load Servers</Run>.</TextBlock>
-                            <TextBlock TextWrapping="Wrap" Foreground="#8B949E" FontSize="12" Margin="0,0,0,4">2. Select your server and pick a channel for each alert type — settings save automatically.</TextBlock>
+                            <TextBlock TextWrapping="Wrap" Foreground="#8B949E" FontSize="12" Margin="0,0,0,4">2. Select your server and pick a channel for Raid Alerts — settings save automatically.</TextBlock>
                             <TextBlock TextWrapping="Wrap" Foreground="#8B949E" FontSize="12">3. Click <Run FontWeight="SemiBold" Foreground="#E6EDF3">Test Discord</Run> to verify a message arrives in your channel.</TextBlock>
                         </StackPanel>
                     </Border>
@@ -841,11 +840,11 @@
                                 <Border DockPanel.Dock="Left" VerticalAlignment="Top"
                                         Padding="6,2" CornerRadius="4" BorderThickness="1"
                                         Background="#20FF5555" BorderBrush="#35FF5555" Margin="0,0,10,0">
-                                    <TextBlock Text="Alert" FontSize="10.5" FontWeight="SemiBold" Foreground="#FF7070"/>
+                                    <TextBlock Text="Raid Alerts" FontSize="10.5" FontWeight="SemiBold" Foreground="#FF7070"/>
                                 </Border>
-                                <TextBlock Foreground="#8B949E" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center">Any <Run FontWeight="SemiBold" Foreground="#E6EDF3">red</Run> system message, or any message with a word starting with <Run FontWeight="SemiBold" Foreground="#E6EDF3">"raid"</Run>, is sent to your Alert channel.</TextBlock>
+                                <TextBlock Foreground="#8B949E" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center">Any <Run FontWeight="SemiBold" Foreground="#E6EDF3">red</Run> system message, or any message with a word starting with <Run FontWeight="SemiBold" Foreground="#E6EDF3">"raid"</Run>, is sent to your Raid Alerts channel.</TextBlock>
                             </DockPanel>
-                            <DockPanel Margin="0,0,0,8">
+                            <DockPanel Margin="0,0,0,8" Visibility="Collapsed">
                                 <Border DockPanel.Dock="Left" VerticalAlignment="Top"
                                         Padding="6,2" CornerRadius="4" BorderThickness="1"
                                         Background="#18F9C642" BorderBrush="#30F9C642" Margin="0,0,10,0">

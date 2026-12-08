@@ -72,8 +72,8 @@ public sealed class AppSettings
     // ── Derived ──────────────────────────────────────────────────────────────
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(BotToken) &&
-        (!AlertEnabled    || !string.IsNullOrWhiteSpace(AlertChannelId))    &&
-        (!ConflictEnabled || !string.IsNullOrWhiteSpace(ConflictChannelId));
+        (!AlertEnabled    || !string.IsNullOrWhiteSpace(AlertChannelId));
+    // Conflict channel is hidden in the UI for now (2026-12-08), so it can't block setup.
 
     public static AppSettings Load()
     {

@@ -93,7 +93,7 @@ public sealed class ChatMonitor : IDisposable
         var (channelId, label) = ev.EventType switch
         {
             EventType.Alert    => (_settings.AlertEnabled    ? _settings.AlertChannelId    : null,
-                                   ChannelLabel(_settings.AlertChannelName,    "Alert")),
+                                   ChannelLabel(_settings.AlertChannelName,    "Raid Alerts")),
             EventType.Conflict => (_settings.ConflictEnabled ? _settings.ConflictChannelId : null,
                                    ChannelLabel(_settings.ConflictChannelName, "Conflict")),
             EventType.Personal => (_settings.PersonalEnabled ? _settings.PersonalChannelId : null, "Personal"),

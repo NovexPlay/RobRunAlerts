@@ -12,6 +12,11 @@ Version: `<Version>` in the .csproj (0.1.0); release builds take it from the `v*
 `UpdateChecker` reads GitHub `releases/latest` at startup and daily, and shows
 "Update available" in the status bar (notify only, no auto-install).
 Donate link ("☕ Buy us a coffee", status bar) → https://ko-fi.com/novexplay (`MainViewModel.DonateUrlValue`; hidden if empty). Only place in the app, by the user's choice: no popups, no Discord-message footer.
+UI name for the Alert type is "Raid Alerts" (Settings row, Detections badge via
+`DetectionRecord.EventTypeDisplay`, Setup page, test message); the enum stays `EventType.Alert`.
+Conflict channel is hidden (Collapsed) in Settings and Setup and ignored by `IsConfigured`
+and Test Discord (user, 2026-12-08); its code and settings are kept for later.
+Users unzip to Downloads or Documents, not Program Files, so tessdata next to the exe is fine.
 Credit link at the far right of the bottom status bar: "by novexplay.com" → https://novexplay.com
 
 ---

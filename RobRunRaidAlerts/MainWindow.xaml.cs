@@ -163,10 +163,8 @@ public partial class MainWindow : Window
                 // A saved channel that's gone (deleted in Discord) would make every send fail.
                 if (_settings.AlertEnabled && !string.IsNullOrWhiteSpace(_settings.AlertChannelId)
                     && AlertChannelBox.SelectedItem is null)
-                    missing.Add("Alert");
-                if (_settings.ConflictEnabled && !string.IsNullOrWhiteSpace(_settings.ConflictChannelId)
-                    && ConflictChannelBox.SelectedItem is null)
-                    missing.Add("Conflict");
+                    missing.Add("Raid Alerts");
+                // (Conflict channel is hidden for now, so it isn't checked.)
             }
 
             AlertChannelBox.IsEnabled    = true;
