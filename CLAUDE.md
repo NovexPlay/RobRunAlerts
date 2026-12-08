@@ -124,6 +124,12 @@ Red alarm siren. `Assets/app.ico` (exe + windows, 16–256 px), `Assets/tray.ico
 Each size range has its own SVG in `Assets/src/`; render with a browser (ImageMagick's
 built-in SVG renderer draws strokes wrong) and rebuild the .ico from the PNGs.
 
+### Async [RelayCommand] disables its button while running
+CommunityToolkit makes an `async Task` command an `AsyncRelayCommand` that blocks
+re-entry, so its button is disabled until the method returns. Never `await` a wait
+inside a command that expects another click (e.g. confirm-by-second-click): use a sync
+command and a `DispatcherTimer`, as `DeleteCaptures` does.
+
 ### Title bar
 The native title bar is kept and darkened by `DarkTitleBar.Apply(window)` (DWM
 attributes; Win11 also gets exact colours). Call it in every window's
