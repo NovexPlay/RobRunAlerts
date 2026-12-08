@@ -765,13 +765,13 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Interval"
+                        <TextBlock Grid.Column="0" Text="Screenshot chat every"
                                    VerticalAlignment="Center" FontSize="12"
                                    Foreground="#8B949E" Margin="0,0,10,0"/>
                         <TextBox x:Name="PollIntervalBox" Grid.Column="1"
                                  Style="{StaticResource DarkInput}"
                                  Padding="8,4" LostFocus="AutoSave_LostFocus"/>
-                        <TextBlock Grid.Column="2" Text="s"
+                        <TextBlock Grid.Column="2" Text="seconds"
                                    Foreground="#484F58" VerticalAlignment="Center"
                                    Margin="7,0,0,0" FontSize="11.5"/>
                         <Button Grid.Column="4" Content="Test Discord"
@@ -779,6 +779,8 @@
                                 Command="{Binding TestDiscordCommand}"
                                 Padding="16,7"/>
                     </Grid>
+                    <TextBlock Foreground="#484F58" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="How often the app takes a screenshot of the game chat. Each message is read from at least 2 screenshots before it's sent, so an alarm reaches Discord within about 2–3 times this."/>
                     <TextBlock x:Name="SaveStatusText" Foreground="#484F58"
                                FontSize="11" Margin="0,6,0,0"/>
                 </StackPanel>

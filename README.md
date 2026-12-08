@@ -9,6 +9,9 @@ It's free and open source, made by [novexplay.com](https://novexplay.com).
 
 It reads the game chat and posts raid messages to the Discord channel you pick.
 
+Every message is read from at least two screenshots and only sent once the reads agree, so
+a misread doesn't send you a wrong alarm.
+
 It only reads what's on your screen (it takes a screenshot of the chat and turns it into
 text), so it stays within Kefir's terms and conditions.
 
